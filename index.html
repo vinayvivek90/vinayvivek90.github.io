@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voice Gym Coach</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#10171e">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--mute:#5d6b78;--acc:#d9480f;--accink:#fff;--line:#d5dce2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171e;--card:#18222c;--ink:#eef1f4;--mute:#93a1ae;--acc:#ff8a3d;--accink:#10171e;--line:#2a3743}}
+:root[data-theme="dark"]{--bg:#10171e;--card:#18222c;--ink:#eef1f4;--mute:#93a1ae;--acc:#ff8a3d;--accink:#10171e;--line:#2a3743}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px}
+h1,.big{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;letter-spacing:.01em}
+h1{font-size:34px;margin:8px 0 14px}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.days button{flex:1;min-width:52px;padding:10px 0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:600 17px "Barlow Condensed",sans-serif}
+.days button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+textarea{width:100%;min-height:210px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:15px/1.6 ui-monospace,Menlo,monospace}
+.hint,.note{color:var(--mute);font-size:14px;margin:6px 0 14px}
+.row{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
+input[type=number]{width:64px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.cta{width:100%;padding:16px;border:0;border-radius:10px;background:var(--acc);color:var(--accink);font:700 24px "Barlow Condensed",sans-serif}
+.ghost{flex:1;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 18px "Barlow Condensed",sans-serif}
+#run{display:none;text-align:center}
+#ename{font-size:44px;line-height:1.05;margin:26px 0 6px}
+#einfo{font-size:20px;color:var(--mute)}
+#state{font-size:76px;margin:24px 0 6px}
+#say{min-height:44px;color:var(--mute)}
+#next{margin:18px 0;color:var(--mute)}
+#queue{text-align:left;margin:22px 0 8px}
+#queue h2{font:700 20px "Barlow Condensed",sans-serif;margin:0 0 4px}
+#queue .qhint{color:var(--mute);font-size:14px;margin:0 0 8px}
+.q{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif;text-align:left}
+.q .no{font:700 18px "Barlow Condensed",sans-serif;min-width:30px;color:var(--mute)}
+.q .nm{flex:1}
+.q .tag{font-size:13px;color:var(--mute)}
+.q.cur{border-color:var(--acc);border-width:2px}
+.q.cur .no{color:var(--acc)}
+.q.fin{opacity:.55}
+.q.fin .nm{text-decoration:line-through}
+.q .ok{color:#2b8a3e;font-weight:700}
+button.q:not(:disabled){cursor:pointer}
+#fin{display:none;text-align:center;padding-top:30px}
+#fin svg{width:150px;height:150px}
+#fin .ring{stroke:#2b8a3e;stroke-width:8;fill:none;stroke-dasharray:440;stroke-dashoffset:440;animation:draw .7s ease-out forwards}
+#fin .chk{stroke:#2b8a3e;stroke-width:10;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;animation:draw .45s .6s ease-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#fin h2{font:700 40px "Barlow Condensed",sans-serif;margin:14px 0 4px}
+#fsum{color:var(--mute);margin-bottom:18px}
+#flist{text-align:left;margin-bottom:22px}
+.days button .tk{color:#2b8a3e;margin-left:3px}
+.days button.on .tk{color:var(--accink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+  <h1>Voice Gym Coach</h1>
+  <p class="hint" id="restday" hidden>Rest day today. Here is Monday's workout, ready for next week.</p>
+  <div class="days" id="days"></div>
+  <textarea id="plan" spellcheck="false" aria-label="Exercises for the selected day"></textarea>
+  <p class="hint">One exercise per line: name | sets | reps | rest in seconds. Edits save on this phone automatically.</p>
+  <div class="row"><label><input type="checkbox" id="voice" checked> Listen for my voice (say “done”)</label></div>
+  <div class="row"><label>Default rest <input type="number" id="rest" min="10" max="300" value="60"> seconds</label></div>
+  <button class="cta" id="start">Start workout</button>
+  <p class="note">Use Chrome on Android with a Bluetooth headset so the coach can hear you. Voice recognition needs internet. The screen stays on during the workout. If a machine is busy, say “number 4” (or tap it in the list) to switch; the skipped exercise moves to the end.</p>
+</section>
+<section id="run">
+  <div class="big" id="ename"></div>
+  <div id="einfo"></div>
+  <div class="big" id="state"></div>
+  <div id="say"></div>
+  <div id="mic" class="note"></div>
+  <div id="next"></div>
+  <button class="cta" id="done">Done</button>
+  <div class="row"><button class="ghost" id="skip">Skip rest</button><button class="ghost" id="repeat">Repeat</button><button class="ghost" id="end">End</button></div>
+  <div id="queue">
+    <h2>Today's exercises</h2>
+    <p class="qhint">Machine busy? Tap an exercise, or say “number 4”, to do it now. The current one moves to the end.</p>
+    <div id="qlist"></div>
+  </div>
+</section>
+<section id="fin">
+  <svg viewBox="0 0 150 150" aria-hidden="true"><circle class="ring" cx="75" cy="75" r="68"/><path class="chk" d="M44 78 L66 99 L107 54"/></svg>
+  <h2 id="ftitle">Workout done</h2>
+  <div id="fsum"></div>
+  <div id="flist"></div>
+  <button class="cta" id="home-btn">Back to home</button>
+</section>
+</main>
+<script>
+const DAYS=["Mon","Tue","Wed","Thu","Fri"];
+const DEF={
+Mon:"Chin-ups|4|6|120\nBench press|4|6|120\nBent-over barbell row|3|10|90\nIncline dumbbell bench press|3|10|90",
+Tue:"Leg press|4|10|90\nRomanian deadlift|4|10|90\nBulgarian split squat|3|10|90\nStanding calf raise|4|6|60",
+Wed:"Flat bench dumbbell press|4|10|90\nCable crossover|3|13|60\nLateral raise|3|13|60\nTriceps pushdown|3|13|60",
+Thu:"Reverse grip lat pulldown|4|13|75\nSeated cable row|3|10|75\nBent over lateral raise|3|13|60\nDumbbell curl|3|10|60",
+Fri:"Back squat|4|6|120\nLeg extension|3|17|60\nHip thrust|3|10|90\nSeated leg curl|4|13|60\nStanding calf raise|4|17|60"};
+const $=id=>document.getElementById(id);
+let plan={...DEF},cfg={rest:60,voice:true},day="Mon";
+try{const p=JSON.parse(localStorage.getItem("gym.plan.v1")||"null");if(p)plan={...DEF,...p};const c=JSON.parse(localStorage.getItem("gym.cfg.v1")||"null");if(c)cfg={...cfg,...c}}catch(e){}
+function save(){try{localStorage.setItem("gym.plan.v1",JSON.stringify(plan));localStorage.setItem("gym.cfg.v1",JSON.stringify(cfg))}catch(e){}}
+// Saturday and Sunday are rest days: open on Monday's plan.
+const g=new Date().getDay(),weekend=g===0||g===6;day=weekend?"Mon":DAYS[g-1];
+// Completed workouts: {Mon:"2026-12-07", ...}. A day shows a tick if it was finished this week (since Monday).
+let doneLog={};try{doneLog=JSON.parse(localStorage.getItem("gym.done.v1")||"{}")||{}}catch(e){}
+const ymd=d=>d.toLocaleDateString("en-CA");
+function weekStart(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
+function doneThisWeek(d){return !!doneLog[d]&&doneLog[d]>=weekStart()}
+function drawDays(){$("days").innerHTML="";DAYS.forEach(d=>{const b=document.createElement("button");b.textContent=d;b.className=d===day?"on":"";
+  if(doneThisWeek(d)){const t=document.createElement("span");t.className="tk";t.textContent="✓";b.appendChild(t);b.setAttribute("aria-label",d+", done this week")}b.onclick=()=>{day=d;drawDays();$("plan").value=plan[d]};$("days").appendChild(b)});$("start").textContent="Start "+day+" workout"}
+drawDays();if(weekend)$("restday").hidden=false;$("plan").value=plan[day];$("rest").value=cfg.rest;$("voice").checked=cfg.voice;
+$("plan").oninput=e=>{plan[day]=e.target.value;save()};
+$("rest").onchange=e=>{cfg.rest=Math.max(10,+e.target.value||60);save()};
+$("voice").onchange=e=>{cfg.voice=e.target.checked;save()};
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,want=false,speaking=false,last=0,wl=null;
+let ex=[],i=0,set=1,phase="idle",left=0,tick=null;
+function parse(t){return t.split("\n").map(l=>l.split("|").map(s=>s.trim())).filter(a=>a[0]).map((a,k)=>({no:k+1,n:a[0],s:Math.max(1,+a[1]||3),r:+a[2]||10,rest:Math.max(10,+a[3]||cfg.rest),set:1}))}
+let t0=0;
+const NUMW={one:1,won:1,two:2,to:2,too:2,three:3,tree:3,four:4,for:4,five:5,six:6,seven:7,eight:8,ate:8,nine:9,ten:10,eleven:11,twelve:12};
+// Do plan exercise number `no` now. The current exercise (with its remaining sets) moves to the end of the queue.
+function switchTo(no){if(phase==="idle")return;
+  const cur=ex[i];if(cur.no===no){speak("You are already on "+cur.n+".");return}
+  const j=ex.findIndex((e,k)=>k>i&&e.no===no);
+  if(j<0){speak(ex.some((e,k)=>k<i&&e.no===no)?"Number "+no+" is already done.":"There is no exercise number "+no+".");return}
+  cur.set=set;const t=ex.splice(j,1)[0];ex.splice(i,1,t);ex.push(cur);set=t.set;
+  clearInterval(tick);announce("Okay. "+cur.n+" moved to the end.")}
+function drawQueue(){const L=$("qlist");L.innerHTML="";
+  ex.forEach((e,k)=>{const b=document.createElement("button");b.className="q"+(k<i?" fin":k===i?" cur":"");
+    const left=e.s-(k===i?set:e.set)+1;
+    b.innerHTML='<span class="no"></span><span class="nm"></span><span class="tag"></span>';
+    b.children[0].textContent="#"+e.no;b.children[1].textContent=e.n;
+    b.children[2].textContent=k<i?"":k===i?"now":e.set>1?left+" set"+(left===1?"":"s")+" left":e.s+" × "+e.r;
+    if(k<i){const o=document.createElement("span");o.className="ok";o.textContent="✓";b.appendChild(o);b.disabled=true}
+    else if(k===i)b.disabled=true;
+    else{b.onclick=()=>switchTo(e.no);b.setAttribute("aria-label","Do "+e.n+" now")}
+    L.appendChild(b)})}
+function speak(t,cb){$("say").textContent=t;try{speechSynthesis.cancel()}catch(e){}
+  const u=new SpeechSynthesisUtterance(t);u.lang="en-IN";u.rate=.95;speaking=true;unlisten(true);
+  const fin=()=>{if(!speaking)return;speaking=false;cb&&cb();if(want)listen()};
+  u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}
+function listen(){if(!SR||!cfg.voice||speaking||rec)return;want=true;
+  const r=rec=new SR();r.lang="en-IN";r.continuous=true;r.interimResults=false;
+  r.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++)heard(e.results[k][0].transcript.toLowerCase())};
+  r.onend=()=>{if(rec===r)rec=null;if(want&&!speaking)setTimeout(listen,300)};
+  r.onerror=ev=>{if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){cfg.voice=false;want=false;$("mic").textContent="Voice off ("+ev.error+")"+(window.self!==window.top?": this page is inside a frame that blocks the mic. Open it directly in Chrome or host the file yourself.":". Allow the microphone in Chrome site settings.")+" Use the Done button."}else if(ev.error==="network"){$("mic").textContent="Voice needs internet."}};
+  try{r.start()}catch(e){rec=null}}
+function unlisten(keep){if(!keep)want=false;const r=rec;rec=null;if(r){try{r.abort()}catch(e){}}}
+function heard(t){const now=Date.now();if(now-last<1500)return;
+  const m=t.match(/\b(?:number|exercise|workout|switch to|go to)\s+(\d+|[a-z]+)/);
+  const no=m&&(+m[1]||NUMW[m[1]]);
+  if(no){last=now;switchTo(no)}
+  else if(phase==="work"&&/\b(done|complete|completed|finished|finish|next|ho gaya|hogaya)\b/.test(t)){last=now;doneSet()}
+  else if(phase==="rest"&&/\b(skip|ready|start|next)\b/.test(t)){last=now;endRest()}
+  else if(/\b(repeat|again)\b/.test(t)){last=now;announce()}
+  else if(/end workout/.test(t)){last=now;stop("Workout ended.")}}
+function show(){const e=ex[i];$("ename").textContent=e.n;$("einfo").textContent="Set "+set+" of "+e.s+" · "+e.r+" rep"+(e.r===1?"":"s");
+  $("state").textContent=phase==="rest"?left+"s":phase==="work"?"Go":"";
+  const n=ex[i+1];$("next").textContent=set<e.s?"Next: set "+(set+1):n?"Next exercise: "+n.n:"Last set";drawQueue()}
+function announce(pre){phase="work";clearInterval(tick);show();const e=ex[i];
+  speak((pre?pre+" ":"")+e.n+". Set "+set+" of "+e.s+". "+e.r+" rep"+(e.r===1?"":"s")+". Say done when you finish.")}
+function doneSet(){if(phase!=="work")return;const e=ex[i];let msg,pre="",fin=false;
+  if(set<e.s){set++;msg="Good. Relax. Rest "+e.rest+" seconds."}
+  else if(i<ex.length-1){i++;set=ex[i].set;pre="Next exercise.";msg="Exercise complete. Relax. Rest "+e.rest+" seconds. Next up: "+ex[i].n+"."}
+  else{fin=true}
+  if(fin){finish();return}
+  rest(e.rest,msg,pre)}
+function rest(sec,msg,pre){phase="rest";left=sec;show();speak(msg);clearInterval(tick);
+  tick=setInterval(()=>{left--;$("state").textContent=left+"s";
+    if(left===10&&sec>20)speak("Ten seconds.");
+    if(left<=0){clearInterval(tick);announce(pre)}},1000)}
+function endRest(){if(phase!=="rest")return;clearInterval(tick);announce()}
+function stop(msg){clearInterval(tick);phase="idle";unlisten();
+  speak(msg,()=>{$("run").style.display="none";$("home").style.display="block"});
+  if(wl){try{wl.release()}catch(e){}wl=null}}
+// All exercises finished: show the big tick and remember the day as done.
+function finish(){clearInterval(tick);phase="idle";unlisten();if(wl){try{wl.release()}catch(e){}wl=null}
+  doneLog[day]=ymd(new Date());try{localStorage.setItem("gym.done.v1",JSON.stringify(doneLog))}catch(e){}
+  const mins=Math.max(1,Math.round((Date.now()-t0)/60000)),sets=ex.reduce((a,e)=>a+e.s,0);
+  $("ftitle").textContent=day+" workout done";
+  $("fsum").textContent=ex.length+" exercises · "+sets+" sets · "+mins+" min";
+  $("flist").innerHTML="";ex.forEach(e=>{const r=document.createElement("div");r.className="q";
+    r.innerHTML='<span class="no"></span><span class="nm"></span><span class="ok">✓</span>';
+    r.children[0].textContent="#"+e.no;r.children[1].textContent=e.n;$("flist").appendChild(r)});
+  $("run").style.display="none";$("fin").style.display="block";drawDays();
+  speak("Workout complete. Great work today.")}
+$("home-btn").onclick=()=>{try{speechSynthesis.cancel()}catch(e){}$("fin").style.display="none";$("home").style.display="block";window.scrollTo(0,0)};
+async function lock(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&phase!=="idle")lock()});
+$("start").onclick=async()=>{ex=parse(plan[day]);if(!ex.length){alert("Add at least one exercise for "+day+".");return}
+  cfg.voice=$("voice").checked;$("mic").textContent="";
+  if(cfg.voice&&navigator.mediaDevices){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){cfg.voice=false;$("mic").textContent="Mic not allowed ("+e.name+")"+(window.self!==window.top?": this page is inside a frame that blocks the mic. Open it directly in Chrome or host the file yourself.":". Allow the microphone in Chrome site settings.")+" Use the Done button."}}
+  i=0;set=1;t0=Date.now();$("home").style.display="none";$("run").style.display="block";lock();want=true;
+  announce("Starting "+day+" workout. "+ex.length+" exercises.")};
+$("done").onclick=()=>{if(phase==="work")doneSet();else endRest()};
+$("skip").onclick=endRest;$("repeat").onclick=()=>announce();$("end").onclick=()=>stop("Workout ended.");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
