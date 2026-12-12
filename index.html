@@ -22,7 +22,7 @@ button:disabled{cursor:default}
 .tabs button{flex:1;padding:10px;border:0;background:var(--card);color:var(--ink);font:600 19px "Barlow Condensed",sans-serif}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.days button{flex:1;min-width:52px;padding:10px 0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:600 17px "Barlow Condensed",sans-serif}
+.days button{flex:1;min-width:40px;padding:10px 0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:600 17px "Barlow Condensed",sans-serif}
 .days button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .days button .tk{color:var(--ok);margin-left:3px}
 .days button.on .tk{color:var(--accink)}
@@ -107,20 +107,36 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,200%);display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);padding:12px 16px;border-radius:10px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .2s;z-index:5}
 #toast.show{transform:translate(-50%,0)}
 #toast button{border:0;background:none;color:var(--acc);font:700 16px Barlow,sans-serif;padding:4px}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{flex:1}
+.gear{flex:none;width:46px;height:46px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:22px;line-height:1}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{padding:13px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:600 17px "Barlow Condensed",sans-serif}
+.wd.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.plab{margin:14px 0 6px;font-size:14px;color:var(--mute)}
+.psum{font-weight:600;margin:12px 0 4px}
+#setup h1{margin-top:28px}
+.copyfrom{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:-2px 0 12px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
+<section id="setup" hidden>
+  <h1>Set up your week</h1>
+  <p class="hint">Choose the days you go to the gym. You can change this any time in Settings (⚙).</p>
+  <div id="setupPick"></div>
+  <button class="cta" id="setupGo" style="margin-top:18px" disabled>Continue</button>
+</section>
 <section id="home">
-  <h1>Voice Gym Coach</h1>
+  <div class="top"><h1>Voice Gym Coach</h1><button class="gear" id="gear" aria-label="Settings" title="Settings">⚙</button></div>
   <nav class="tabs" role="tablist">
     <button id="tab-w" role="tab" aria-selected="true" class="on">Workout</button>
     <button id="tab-l" role="tab" aria-selected="false">Library</button>
   </nav>
 
   <div id="pane-w" role="tabpanel">
-    <p class="hint" id="restday" hidden>Rest day today. Here is Monday's workout, ready for next week.</p>
+    <p class="hint" id="restday" hidden></p>
     <div class="days" id="days"></div>
     <div id="dlist"></div>
     <button class="ghost wide" id="add">+ Add from library</button>
@@ -135,10 +151,6 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <div class="chips" id="ldays"></div>
     <div id="llist"></div>
     <button class="ghost wide" id="lnew" style="margin-top:12px">+ New exercise</button>
-    <h2 class="sec">Backup</h2>
-    <p class="hint">Your workout days and your own exercises are saved only on this phone. Export a backup file now and then, and import it if you change phones or clear Chrome's data.</p>
-    <div class="row"><button class="ghost" id="exp">Export backup</button><button class="ghost" id="imp">Import backup</button></div>
-    <input type="file" id="impf" accept="application/json,.json" hidden>
   </div>
 </section>
 
@@ -200,10 +212,26 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   </form>
 </dialog>
 
+<dialog id="settings" aria-labelledby="stitle">
+  <div class="dhead"><h2 id="stitle">Settings</h2><button class="x" id="sclose" aria-label="Close settings">✕</button></div>
+  <h3 class="lgh" style="margin-top:4px">Workout days</h3>
+  <div id="spick"></div>
+  <p class="hint">Turning a day off hides it but keeps its exercises, in case you turn it back on.</p>
+  <button class="cta" id="ssave">Save workout days</button>
+  <h3 class="lgh" style="margin-top:26px">Backup</h3>
+  <p class="hint">Your workout days and your own exercises are saved only on this phone. Export a backup file now and then, and import it if you change phones or clear Chrome's data.</p>
+  <div class="row"><button class="ghost" id="exp">Export backup</button><button class="ghost" id="imp">Import backup</button></div>
+  <input type="file" id="impf" accept="application/json,.json" hidden>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const DAYS=["Mon","Tue","Wed","Thu","Fri"];
+const ALL_DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const FULL={Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday",Sun:"Sunday"};
+const PRESETS={3:["Mon","Wed","Fri"],4:["Mon","Tue","Thu","Fri"],5:["Mon","Tue","Wed","Thu","Fri"],6:["Mon","Tue","Wed","Thu","Fri","Sat"]};
+// DAYS = the user's chosen workout days (cfg.days), in week order. The plan stores all seven days.
+let DAYS=[];
 const GROUPS=["Chest","Back","Shoulders","Arms","Legs","Core","Full body"];
 // Starting plan for a new install. Also used to convert plans saved by version 1 (which stored text lines).
 const DEF={
@@ -245,14 +273,37 @@ const savePlan=()=>store.set("gym.plan.v2",plan);
 function fromText(t){return String(t||"").split("\n").map(l=>l.split("|").map(s=>s.trim())).filter(a=>a[0]).map(a=>{const L=byName[norm(a[0])];
   return{id:L?L.id:null,name:L?L.name:a[0],sets:clamp(a[1],1,20,3),reps:clamp(a[2],1,200,10),rest:clamp(a[3],10,600,60)}})}
 function loadPlan(){plan=store.get("gym.plan.v2",null);
-  if(!plan||typeof plan!=="object"){const old={...DEF,...store.get("gym.plan.v1",{})};plan={};DAYS.forEach(d=>plan[d]=fromText(old[d]))}
-  DAYS.forEach(d=>{if(!Array.isArray(plan[d]))plan[d]=[]});relink();savePlan()}
+  if(!plan||typeof plan!=="object"){const old={...DEF,...store.get("gym.plan.v1",{})};plan={};ALL_DAYS.forEach(d=>plan[d]=d in DEF?fromText(old[d]):[])}
+  ALL_DAYS.forEach(d=>{if(!Array.isArray(plan[d]))plan[d]=[]});relink();savePlan()}
 // Entries whose exercise is missing from the library (e.g. renamed by the owner) are re-matched by name.
-function relink(){DAYS.forEach(d=>plan[d].forEach(p=>{if(!byId[p.id]){const L=byName[norm(p.name)];if(L)p.id=L.id}}))}
+function relink(){ALL_DAYS.forEach(d=>plan[d].forEach(p=>{if(!byId[p.id]){const L=byName[norm(p.name)];if(L)p.id=L.id}}))}
 const libOf=p=>byId[p.id]||null,nameOf=p=>(libOf(p)||p).name,videoOf=p=>(libOf(p)||{}).video||"";
 
-// Saturday and Sunday are rest days: open on Monday's plan.
-const g=new Date().getDay(),weekend=g===0||g===6;day=weekend?"Mon":DAYS[g-1];
+function setDays(list){DAYS=ALL_DAYS.filter(d=>list.includes(d))}
+// Open on today's workout; on a rest day, open on the next workout day.
+function pickToday(){const t=ALL_DAYS[(new Date().getDay()+6)%7],R=$("restday");
+  if(DAYS.includes(t)){day=t;R.hidden=true;return}
+  const k=ALL_DAYS.indexOf(t);day=[...ALL_DAYS.slice(k+1),...ALL_DAYS.slice(0,k)].find(d=>DAYS.includes(d))||DAYS[0];
+  R.textContent="Rest day today. Next workout: "+FULL[day]+".";R.hidden=false}
+function applyDays(list){cfg.days=ALL_DAYS.filter(d=>list.includes(d));store.set("gym.cfg.v1",cfg);setDays(cfg.days);pickToday();libDay=day;openRow=-1;
+  drawDays();drawDay();if(!$("pane-l").hidden)drawLibTab()}
+// Day chooser used by first-run setup and Settings. Calls onChange with the chosen days.
+function dayPicker(box,initial,onChange){let sel=new Set(initial);
+  const draw=()=>{box.innerHTML="";box.appendChild(el("p","plab","Quick pick"));
+    const pr=el("div","chips");Object.entries(PRESETS).forEach(([n,ds])=>{const same=ds.length===sel.size&&ds.every(d=>sel.has(d));
+      const b=el("button","chip"+(same?" on":""),n+" days");b.type="button";b.onclick=()=>{sel=new Set(ds);draw()};pr.appendChild(b)});box.appendChild(pr);
+    box.appendChild(el("p","plab","Your workout days (tap to turn on or off)"));
+    const w=el("div","wk");ALL_DAYS.forEach(d=>{const b=el("button","wd"+(sel.has(d)?" on":""),d);b.type="button";
+      b.setAttribute("aria-pressed",sel.has(d));b.setAttribute("aria-label",FULL[d]);b.onclick=()=>{sel.has(d)?sel.delete(d):sel.add(d);draw()};w.appendChild(b)});box.appendChild(w);
+    const on=ALL_DAYS.filter(d=>sel.has(d)),off=ALL_DAYS.filter(d=>!sel.has(d));
+    box.appendChild(el("p","psum",on.length?on.length+" day"+(on.length>1?"s":"")+" a week"+(off.length?" · rest on "+off.join(", "):" · no rest days"):"Pick at least one day."));
+    onChange(on)};
+  draw()}
+let setupDays=[],settingsDays=[];
+$("setupGo").onclick=()=>{applyDays(setupDays);$("setup").hidden=true;$("home").style.display="block";$("start").disabled=false;window.scrollTo(0,0)};
+$("gear").onclick=()=>{dayPicker($("spick"),DAYS,l=>{settingsDays=l;$("ssave").disabled=!l.length});$("settings").showModal()};
+$("sclose").onclick=()=>$("settings").close();
+$("ssave").onclick=()=>{applyDays(settingsDays);$("settings").close();toast("Workout days: "+DAYS.join(", "))};
 // Completed workouts: {Mon:"2026-12-07", ...}. A day shows a tick if it was finished this week (since Monday).
 let doneLog=store.get("gym.done.v1",{});
 function weekStart(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
@@ -274,7 +325,11 @@ function vidBtn(name,video){const b=el("button","icon"+(video?"":" novid"),video
 let openRow=-1;
 const tagOf=p=>p.sets+"×"+p.reps+" · "+p.rest+"s";
 function drawDay(){const L=$("dlist"),list=plan[day];L.innerHTML="";
-  if(!list.length)L.appendChild(el("p","empty","No exercises for "+day+" yet. Add some from the library."));
+  if(!list.length){L.appendChild(el("p","empty","No exercises for "+day+" yet. Add some from the library, or copy another day."));
+    const src=ALL_DAYS.filter(d=>d!==day&&plan[d].length);
+    if(src.length){const C=el("div","copyfrom");C.appendChild(el("span","lab","Copy from:"));
+      src.forEach(d=>{const b=el("button","chip",d+" ("+plan[d].length+")");b.onclick=()=>{plan[day]=plan[d].map(p=>({...p}));savePlan();drawDay();toast("Copied "+plan[day].length+" exercises from "+d)};C.appendChild(b)});
+      L.appendChild(C)}}
   list.forEach((p,k)=>{const row=el("div","item"+(k===openRow?" open":""));
     const b=el("button","ibody");b.setAttribute("aria-expanded",k===openRow);
     const tag=el("span","tag",tagOf(p));b.append(el("span","no",k+1),el("span","nm",nameOf(p)),tag);
@@ -347,12 +402,12 @@ $("eform").onsubmit=e=>{e.preventDefault();const name=$("fname").value.trim().re
   const data={name,group:$("fgroup").value,video:ytId(v),sets:clamp($("fsets").value,1,20,3),reps:clamp($("freps").value,1,200,10),rest:clamp($("frest").value,10,600,60)};
   let x=editing;if(x)Object.assign(x,data);else{x={id:"c-"+Date.now().toString(36),custom:true,aliases:[],...data};custom.push(x)}
   store.set("gym.custom.v2",custom);indexLib();
-  if(editing)DAYS.forEach(d=>plan[d].forEach(p=>{if(p.id===x.id)p.name=x.name}));
+  if(editing)ALL_DAYS.forEach(d=>plan[d].forEach(p=>{if(p.id===x.id)p.name=x.name}));
   $("edit").close();if(editAdd)addTo(editAdd,x);else if(!editing)toast(x.name+" added to your library");
   savePlan();refreshLists()};
-$("fdel").onclick=()=>{const x=editing,n=DAYS.reduce((a,d)=>a+plan[d].filter(p=>p.id===x.id).length,0);
+$("fdel").onclick=()=>{const x=editing,n=ALL_DAYS.reduce((a,d)=>a+plan[d].filter(p=>p.id===x.id).length,0);
   if(!confirm("Delete “"+x.name+"” from your library?"+(n?" It will also be removed from your workout days ("+n+" place"+(n>1?"s":"")+").":"")))return;
-  custom=custom.filter(y=>y!==x);store.set("gym.custom.v2",custom);DAYS.forEach(d=>{plan[d]=plan[d].filter(p=>p.id!==x.id)});
+  custom=custom.filter(y=>y!==x);store.set("gym.custom.v2",custom);ALL_DAYS.forEach(d=>{plan[d]=plan[d].filter(p=>p.id!==x.id)});
   openRow=-1;savePlan();indexLib();$("edit").close();refreshLists()};
 
 /* ---------- How-to video player ---------- */
@@ -388,10 +443,12 @@ $("impf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
     if(!confirm("Replace your workout days and your own exercises with the backup from "+String(d.exported||"an unknown date").slice(0,10)+"?"))return;
     custom=(Array.isArray(d.custom)?d.custom:[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),custom:true,aliases:[],name:String(x.name),
       group:GROUPS.includes(x.group)?x.group:"Full body",video:ytId(x.video),sets:clamp(x.sets,1,20,3),reps:clamp(x.reps,1,200,10),rest:clamp(x.rest,10,600,60)}));
-    plan={};DAYS.forEach(k=>plan[k]=(Array.isArray(d.plan[k])?d.plan[k]:[]).filter(p=>p&&p.name).map(p=>({id:p.id||null,name:String(p.name),
+    plan={};ALL_DAYS.forEach(k=>plan[k]=(Array.isArray(d.plan[k])?d.plan[k]:[]).filter(p=>p&&p.name).map(p=>({id:p.id||null,name:String(p.name),
       sets:clamp(p.sets,1,20,3),reps:clamp(p.reps,1,200,10),rest:clamp(p.rest,10,600,60)})));
     if(d.done&&typeof d.done==="object")doneLog=d.done;
-    store.set("gym.custom.v2",custom);store.set("gym.done.v1",doneLog);indexLib();relink();savePlan();openRow=-1;drawDays();refreshLists();toast("Backup restored")}
+    const bd=d.cfg&&Array.isArray(d.cfg.days)?ALL_DAYS.filter(x=>d.cfg.days.includes(x)):[];
+    store.set("gym.custom.v2",custom);store.set("gym.done.v1",doneLog);indexLib();relink();savePlan();
+    $("settings").close();applyDays(bd.length?bd:DAYS);refreshLists();toast("Backup restored")}
   catch(err){alert("Couldn't read that file: "+err.message)}};
 
 /* ---------- Workout (voice coach) ---------- */
@@ -475,7 +532,11 @@ $("done").onclick=()=>{if(phase==="work")doneSet();else endRest()};
 $("skip").onclick=endRest;$("repeat").onclick=()=>announce();$("end").onclick=()=>stop("Workout ended.");
 $("howto").onclick=()=>{const e=ex[i];if(e)openVideo(e.n,e.video)};
 
-(async()=>{await loadLib();loadPlan();libDay=day;drawDays();if(weekend)$("restday").hidden=false;$("voice").checked=cfg.voice;drawDay();$("start").disabled=false})();
+(async()=>{await loadLib();loadPlan();$("voice").checked=cfg.voice!==false;
+  if(Array.isArray(cfg.days)&&cfg.days.length){applyDays(cfg.days);$("start").disabled=false;return}
+  // First run (or first run after this update): choose workout days once. Pre-select the days that already have exercises.
+  const has=ALL_DAYS.filter(d=>plan[d].length);
+  $("home").style.display="none";$("setup").hidden=false;dayPicker($("setupPick"),has.length?has:PRESETS[5],l=>{setupDays=l;$("setupGo").disabled=!l.length})})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
