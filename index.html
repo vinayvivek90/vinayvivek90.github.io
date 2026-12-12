@@ -8,28 +8,64 @@
 <meta name="theme-color" content="#10171e">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--mute:#5d6b78;--acc:#d9480f;--accink:#fff;--line:#d5dce2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171e;--card:#18222c;--ink:#eef1f4;--mute:#93a1ae;--acc:#ff8a3d;--accink:#10171e;--line:#2a3743}}
-:root[data-theme="dark"]{--bg:#10171e;--card:#18222c;--ink:#eef1f4;--mute:#93a1ae;--acc:#ff8a3d;--accink:#10171e;--line:#2a3743}
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--mute:#5d6b78;--acc:#d9480f;--accink:#fff;--line:#d5dce2;--ok:#2b8a3e;--bad:#c92a2a;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171e;--card:#18222c;--ink:#eef1f4;--mute:#93a1ae;--acc:#ff8a3d;--accink:#10171e;--line:#2a3743;--ok:#51cf66;--bad:#ff6b6b}}
+:root[data-theme="dark"]{--bg:#10171e;--card:#18222c;--ink:#eef1f4;--mute:#93a1ae;--acc:#ff8a3d;--accink:#10171e;--line:#2a3743;--ok:#51cf66;--bad:#ff6b6b}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
-main{max-width:520px;margin:0 auto;padding:16px}
+main{max-width:520px;margin:0 auto;padding:16px 16px 90px}
 h1,.big{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;letter-spacing:.01em}
-h1{font-size:34px;margin:8px 0 14px}
+h1{font-size:34px;margin:8px 0 12px}
+button{cursor:pointer}
+button:disabled{cursor:default}
+.tabs{display:flex;margin:0 0 14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tabs button{flex:1;padding:10px;border:0;background:var(--card);color:var(--ink);font:600 19px "Barlow Condensed",sans-serif}
+.tabs button.on{background:var(--ink);color:var(--bg)}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .days button{flex:1;min-width:52px;padding:10px 0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;font:600 17px "Barlow Condensed",sans-serif}
 .days button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
-textarea{width:100%;min-height:210px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:15px/1.6 ui-monospace,Menlo,monospace}
+.days button .tk{color:var(--ok);margin-left:3px}
+.days button.on .tk{color:var(--accink)}
 .hint,.note{color:var(--mute);font-size:14px;margin:6px 0 14px}
 .row{display:flex;gap:10px;align-items:center;margin:10px 0;flex-wrap:wrap}
-input[type=number]{width:64px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+input[type=number]{width:72px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:16px Barlow,sans-serif}
+input[type=search],dialog input:not([type]),dialog input[type=url],dialog select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:16px Barlow,sans-serif}
 .cta{width:100%;padding:16px;border:0;border-radius:10px;background:var(--acc);color:var(--accink);font:700 24px "Barlow Condensed",sans-serif}
-.ghost{flex:1;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 18px "Barlow Condensed",sans-serif}
+.cta:disabled{opacity:.5}
+.ghost{flex:1;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 18px "Barlow Condensed",sans-serif;text-align:center;text-decoration:none}
+.ghost.sm{padding:8px 10px;font-size:16px}
+.ghost:disabled{opacity:.4}
+.wide{display:block;width:100%;margin:4px 0 16px}
+.danger{color:var(--bad)}
+.empty{color:var(--mute);text-align:center;padding:16px;border:1px dashed var(--line);border-radius:8px;margin:0 0 8px}
+/* exercise rows (day list + library) */
+.item{display:flex;align-items:stretch;gap:6px;margin-bottom:6px}
+.ibody{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:500 16px Barlow,sans-serif;text-align:left}
+.item.open .ibody{border-color:var(--acc);border-radius:8px 8px 0 0}
+.ibody .no{font:700 18px "Barlow Condensed",sans-serif;min-width:20px;color:var(--mute)}
+.ibody .nm{flex:1;min-width:0}
+.ibody .tag{font-size:13px;color:var(--mute);white-space:nowrap}
+.badge{font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--line);color:var(--ink);margin-left:6px;vertical-align:2px}
+.icon{flex:none;width:50px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--acc);font:700 18px system-ui,sans-serif}
+.icon.novid{color:var(--mute);opacity:.55;font-size:16px}
+.icon.add{background:var(--acc);color:var(--accink);border-color:var(--acc);font-size:24px}
+.iedit{background:var(--card);border:1px solid var(--acc);border-top:0;border-radius:0 0 8px 8px;margin:-6px 56px 8px 0;padding:12px;display:flex;flex-wrap:wrap;gap:12px}
+.iedit label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}
+.iacts{display:flex;gap:8px;width:100%}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:4px;scrollbar-width:none}
+.chip{flex:none;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:500 15px Barlow,sans-serif}
+.chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.lab{flex:none;align-self:center;color:var(--mute);font-size:14px;margin-right:2px}
+.lgh{font:700 16px "Barlow Condensed",sans-serif;margin:16px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+h2.sec{font:700 22px "Barlow Condensed",sans-serif;margin:28px 0 4px}
+/* workout screen */
 #run{display:none;text-align:center}
 #ename{font-size:44px;line-height:1.05;margin:26px 0 6px}
 #einfo{font-size:20px;color:var(--mute)}
 #state{font-size:76px;margin:24px 0 6px}
 #say{min-height:44px;color:var(--mute)}
 #next{margin:18px 0;color:var(--mute)}
+#howto{margin:10px 0 0}
 #queue{text-align:left;margin:22px 0 8px}
 #queue h2{font:700 20px "Barlow Condensed",sans-serif;margin:0 0 4px}
 #queue .qhint{color:var(--mute);font-size:14px;margin:0 0 8px}
@@ -41,18 +77,36 @@ input[type=number]{width:64px;padding:6px;border:1px solid var(--line);border-ra
 .q.cur .no{color:var(--acc)}
 .q.fin{opacity:.55}
 .q.fin .nm{text-decoration:line-through}
-.q .ok{color:#2b8a3e;font-weight:700}
-button.q:not(:disabled){cursor:pointer}
+.q .ok{color:var(--ok);font-weight:700}
+/* finish screen */
 #fin{display:none;text-align:center;padding-top:30px}
 #fin svg{width:150px;height:150px}
-#fin .ring{stroke:#2b8a3e;stroke-width:8;fill:none;stroke-dasharray:440;stroke-dashoffset:440;animation:draw .7s ease-out forwards}
-#fin .chk{stroke:#2b8a3e;stroke-width:10;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;animation:draw .45s .6s ease-out forwards}
+#fin .ring{stroke:var(--ok);stroke-width:8;fill:none;stroke-dasharray:440;stroke-dashoffset:440;animation:draw .7s ease-out forwards}
+#fin .chk{stroke:var(--ok);stroke-width:10;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:120;stroke-dashoffset:120;animation:draw .45s .6s ease-out forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 #fin h2{font:700 40px "Barlow Condensed",sans-serif;margin:14px 0 4px}
 #fsum{color:var(--mute);margin-bottom:18px}
 #flist{text-align:left;margin-bottom:22px}
-.days button .tk{color:#2b8a3e;margin-left:3px}
-.days button.on .tk{color:var(--accink)}
+/* dialogs */
+dialog{width:min(520px,calc(100vw - 20px));max-height:92vh;padding:16px;border:0;border-radius:14px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+.dhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.dhead h2{flex:1;margin:0;font:700 24px "Barlow Condensed",sans-serif;line-height:1.1}
+.x{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--ink);font-size:18px}
+.vframe{position:relative;width:min(100%,calc(68vh * 9 / 16));aspect-ratio:9/16;margin:0 auto 12px;background:#000;border-radius:10px;overflow:hidden}
+.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vframe.none{aspect-ratio:auto;width:100%;background:none;color:var(--mute);text-align:center;padding:24px 0}
+#pick .plist{max-height:52vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.form label{display:block;margin:0 0 12px;font-size:14px;color:var(--mute)}
+.form label>input,.form label>select{margin-top:4px}
+.trio{display:flex;gap:12px}
+.trio label{flex:1}
+.trio input[type=number]{width:100%}
+.fhint{font-size:13px;margin:-8px 0 12px;color:var(--mute)}
+.fhint.ok{color:var(--ok)}.fhint.bad{color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,200%);display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px);padding:12px 16px;border-radius:10px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.25);transition:transform .2s;z-index:5}
+#toast.show{transform:translate(-50%,0)}
+#toast button{border:0;background:none;color:var(--acc);font:700 16px Barlow,sans-serif;padding:4px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
@@ -60,15 +114,34 @@ button.q:not(:disabled){cursor:pointer}
 <main>
 <section id="home">
   <h1>Voice Gym Coach</h1>
-  <p class="hint" id="restday" hidden>Rest day today. Here is Monday's workout, ready for next week.</p>
-  <div class="days" id="days"></div>
-  <textarea id="plan" spellcheck="false" aria-label="Exercises for the selected day"></textarea>
-  <p class="hint">One exercise per line: name | sets | reps | rest in seconds. Edits save on this phone automatically.</p>
-  <div class="row"><label><input type="checkbox" id="voice" checked> Listen for my voice (say “done”)</label></div>
-  <div class="row"><label>Default rest <input type="number" id="rest" min="10" max="300" value="60"> seconds</label></div>
-  <button class="cta" id="start">Start workout</button>
-  <p class="note">Use Chrome on Android with a Bluetooth headset so the coach can hear you. Voice recognition needs internet. The screen stays on during the workout. If a machine is busy, say “number 4” (or tap it in the list) to switch; the skipped exercise moves to the end.</p>
+  <nav class="tabs" role="tablist">
+    <button id="tab-w" role="tab" aria-selected="true" class="on">Workout</button>
+    <button id="tab-l" role="tab" aria-selected="false">Library</button>
+  </nav>
+
+  <div id="pane-w" role="tabpanel">
+    <p class="hint" id="restday" hidden>Rest day today. Here is Monday's workout, ready for next week.</p>
+    <div class="days" id="days"></div>
+    <div id="dlist"></div>
+    <button class="ghost wide" id="add">+ Add from library</button>
+    <div class="row"><label><input type="checkbox" id="voice" checked> Listen for my voice (say “done”)</label></div>
+    <button class="cta" id="start" disabled>Loading…</button>
+    <p class="note">Tap an exercise to change its sets, reps and rest, or to move or remove it. ▶ plays a how-to video. Use a Bluetooth headset so the coach can hear you; voice recognition and videos need internet. If a machine is busy during the workout, say “number 4” (or tap it) to switch; the skipped exercise moves to the end.</p>
+  </div>
+
+  <div id="pane-l" role="tabpanel" hidden>
+    <input type="search" id="lsearch" placeholder="Search exercises" aria-label="Search exercises">
+    <div class="chips" id="lgroups" style="margin-top:10px"></div>
+    <div class="chips" id="ldays"></div>
+    <div id="llist"></div>
+    <button class="ghost wide" id="lnew" style="margin-top:12px">+ New exercise</button>
+    <h2 class="sec">Backup</h2>
+    <p class="hint">Your workout days and your own exercises are saved only on this phone. Export a backup file now and then, and import it if you change phones or clear Chrome's data.</p>
+    <div class="row"><button class="ghost" id="exp">Export backup</button><button class="ghost" id="imp">Import backup</button></div>
+    <input type="file" id="impf" accept="application/json,.json" hidden>
+  </div>
 </section>
+
 <section id="run">
   <div class="big" id="ename"></div>
   <div id="einfo"></div>
@@ -78,12 +151,14 @@ button.q:not(:disabled){cursor:pointer}
   <div id="next"></div>
   <button class="cta" id="done">Done</button>
   <div class="row"><button class="ghost" id="skip">Skip rest</button><button class="ghost" id="repeat">Repeat</button><button class="ghost" id="end">End</button></div>
+  <button class="ghost wide" id="howto">▶ How-to video</button>
   <div id="queue">
     <h2>Today's exercises</h2>
     <p class="qhint">Machine busy? Tap an exercise, or say “number 4”, to do it now. The current one moves to the end.</p>
     <div id="qlist"></div>
   </div>
 </section>
+
 <section id="fin">
   <svg viewBox="0 0 150 150" aria-hidden="true"><circle class="ring" cx="75" cy="75" r="68"/><path class="chk" d="M44 78 L66 99 L107 54"/></svg>
   <h2 id="ftitle">Workout done</h2>
@@ -92,8 +167,45 @@ button.q:not(:disabled){cursor:pointer}
   <button class="cta" id="home-btn">Back to home</button>
 </section>
 </main>
+
+<dialog id="vid" aria-labelledby="vname">
+  <div class="dhead"><h2 id="vname"></h2><button class="x" id="vclose" aria-label="Close video">✕</button></div>
+  <div class="vframe" id="vframe"></div>
+  <a class="ghost wide" id="vyt" target="_blank" rel="noopener">Watch on YouTube</a>
+  <p class="hint" id="vhint" style="margin:-6px 0 0">If the video doesn't play here, use “Watch on YouTube”.</p>
+</dialog>
+
+<dialog id="pick" aria-labelledby="ptitle">
+  <div class="dhead"><h2 id="ptitle">Add exercises</h2><button class="x" id="pclose" aria-label="Close">✕</button></div>
+  <input type="search" id="psearch" placeholder="Search exercises" aria-label="Search exercises">
+  <div class="chips" id="pgroups" style="margin-top:10px"></div>
+  <div class="plist" id="plist"></div>
+  <div class="row"><button class="ghost" id="pnew">+ New exercise</button><button class="cta" id="pdone" style="flex:1;padding:12px;font-size:20px">Done</button></div>
+</dialog>
+
+<dialog id="edit" aria-labelledby="etitle">
+  <form class="form" id="eform">
+    <div class="dhead"><h2 id="etitle">New exercise</h2><button type="button" class="x" id="ecancel" aria-label="Cancel">✕</button></div>
+    <label>Name<input id="fname" required maxlength="60" autocomplete="off"></label>
+    <label>Muscle group<select id="fgroup"></select></label>
+    <label>YouTube link (optional)<input type="url" id="fvideo" placeholder="https://youtube.com/shorts/…" autocomplete="off"></label>
+    <p class="fhint" id="fvhint"></p>
+    <div class="trio">
+      <label>Sets<input type="number" id="fsets" min="1" max="20" inputmode="numeric"></label>
+      <label>Reps<input type="number" id="freps" min="1" max="200" inputmode="numeric"></label>
+      <label>Rest (s)<input type="number" id="frest" min="10" max="600" inputmode="numeric"></label>
+    </div>
+    <p class="fhint">These are the starting numbers when you add it to a day.</p>
+    <div class="row"><button type="button" class="ghost danger" id="fdel">Delete</button><button type="submit" class="cta" style="flex:2;padding:12px;font-size:20px">Save</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
 <script>
 const DAYS=["Mon","Tue","Wed","Thu","Fri"];
+const GROUPS=["Chest","Back","Shoulders","Arms","Legs","Core","Full body"];
+// Starting plan for a new install. Also used to convert plans saved by version 1 (which stored text lines).
 const DEF={
 Mon:"Chin-ups|4|6|120\nBench press|4|6|120\nBent-over barbell row|3|10|90\nIncline dumbbell bench press|3|10|90",
 Tue:"Leg press|4|10|90\nRomanian deadlift|4|10|90\nBulgarian split squat|3|10|90\nStanding calf raise|4|6|60",
@@ -101,28 +213,191 @@ Wed:"Flat bench dumbbell press|4|10|90\nCable crossover|3|13|60\nLateral raise|3
 Thu:"Reverse grip lat pulldown|4|13|75\nSeated cable row|3|10|75\nBent over lateral raise|3|13|60\nDumbbell curl|3|10|60",
 Fri:"Back squat|4|6|120\nLeg extension|3|17|60\nHip thrust|3|10|90\nSeated leg curl|4|13|60\nStanding calf raise|4|17|60"};
 const $=id=>document.getElementById(id);
-let plan={...DEF},cfg={rest:60,voice:true},day="Mon";
-try{const p=JSON.parse(localStorage.getItem("gym.plan.v1")||"null");if(p)plan={...DEF,...p};const c=JSON.parse(localStorage.getItem("gym.cfg.v1")||"null");if(c)cfg={...cfg,...c}}catch(e){}
-function save(){try{localStorage.setItem("gym.plan.v1",JSON.stringify(plan));localStorage.setItem("gym.cfg.v1",JSON.stringify(cfg))}catch(e){}}
+const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const clamp=(v,lo,hi,d)=>{v=Math.round(+v);return isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+// Accepts a YouTube link in any common form (shorts, watch, youtu.be, embed) or a bare 11-character id.
+function ytId(s){s=String(s||"").trim();if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+  const m=s.match(/(?:youtu\.be\/|\/shorts\/|\/embed\/|\/live\/|[?&]v=)([A-Za-z0-9_-]{11})/);return m?m[1]:""}
+const ymd=d=>d.toLocaleDateString("en-CA");
+
+/* ---------- Exercise library ----------
+   BUILTIN comes from library.json (edited by the app owner with admin.html).
+   custom = exercises this user added on their phone. */
+let BUILTIN=[],custom=store.get("gym.custom.v2",[]),byId={},byName={};
+const allLib=()=>BUILTIN.concat(custom);
+// "Chin-ups" and "chin up" match; "Bent-over barbell row" matches "bent over barbell rows".
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(w=>w!=="s").map(w=>w.length<3?w:/(ss|sh|ch|x)es$/.test(w)?w.slice(0,-2):/[^s]s$/.test(w)?w.slice(0,-1):w).join("");
+function indexLib(){byId={};byName={};const L=allLib();
+  L.forEach(x=>{byId[x.id]=x;const k=norm(x.name);if(k&&!byName[k])byName[k]=x});
+  L.forEach(x=>(x.aliases||[]).forEach(a=>{const k=norm(a);if(k&&!byName[k])byName[k]=x}))}
+async function loadLib(){
+  try{const r=await fetch("library.json",{cache:"no-cache"});if(!r.ok)throw 0;const j=await r.json();
+    BUILTIN=(j.exercises||[]).filter(x=>x&&x.id&&x.name);store.set("gym.lib.cache",BUILTIN)}
+  catch(e){BUILTIN=store.get("gym.lib.cache",[])}
+  indexLib()}
+
+/* ---------- Workout days ----------
+   plan = {Mon:[{id,name,sets,reps,rest}], ...}. id points into the library; name is a backup copy. */
+let plan=null,cfg=store.get("gym.cfg.v1",{voice:true}),day="Mon";
+const savePlan=()=>store.set("gym.plan.v2",plan);
+function fromText(t){return String(t||"").split("\n").map(l=>l.split("|").map(s=>s.trim())).filter(a=>a[0]).map(a=>{const L=byName[norm(a[0])];
+  return{id:L?L.id:null,name:L?L.name:a[0],sets:clamp(a[1],1,20,3),reps:clamp(a[2],1,200,10),rest:clamp(a[3],10,600,60)}})}
+function loadPlan(){plan=store.get("gym.plan.v2",null);
+  if(!plan||typeof plan!=="object"){const old={...DEF,...store.get("gym.plan.v1",{})};plan={};DAYS.forEach(d=>plan[d]=fromText(old[d]))}
+  DAYS.forEach(d=>{if(!Array.isArray(plan[d]))plan[d]=[]});relink();savePlan()}
+// Entries whose exercise is missing from the library (e.g. renamed by the owner) are re-matched by name.
+function relink(){DAYS.forEach(d=>plan[d].forEach(p=>{if(!byId[p.id]){const L=byName[norm(p.name)];if(L)p.id=L.id}}))}
+const libOf=p=>byId[p.id]||null,nameOf=p=>(libOf(p)||p).name,videoOf=p=>(libOf(p)||{}).video||"";
+
 // Saturday and Sunday are rest days: open on Monday's plan.
 const g=new Date().getDay(),weekend=g===0||g===6;day=weekend?"Mon":DAYS[g-1];
 // Completed workouts: {Mon:"2026-12-07", ...}. A day shows a tick if it was finished this week (since Monday).
-let doneLog={};try{doneLog=JSON.parse(localStorage.getItem("gym.done.v1")||"{}")||{}}catch(e){}
-const ymd=d=>d.toLocaleDateString("en-CA");
+let doneLog=store.get("gym.done.v1",{});
 function weekStart(){const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
 function doneThisWeek(d){return !!doneLog[d]&&doneLog[d]>=weekStart()}
-function drawDays(){$("days").innerHTML="";DAYS.forEach(d=>{const b=document.createElement("button");b.textContent=d;b.className=d===day?"on":"";
-  if(doneThisWeek(d)){const t=document.createElement("span");t.className="tk";t.textContent="✓";b.appendChild(t);b.setAttribute("aria-label",d+", done this week")}b.onclick=()=>{day=d;drawDays();$("plan").value=plan[d]};$("days").appendChild(b)});$("start").textContent="Start "+day+" workout"}
-drawDays();if(weekend)$("restday").hidden=false;$("plan").value=plan[day];$("rest").value=cfg.rest;$("voice").checked=cfg.voice;
-$("plan").oninput=e=>{plan[day]=e.target.value;save()};
-$("rest").onchange=e=>{cfg.rest=Math.max(10,+e.target.value||60);save()};
-$("voice").onchange=e=>{cfg.voice=e.target.checked;save()};
 
+/* ---------- Home: tabs, days, day list ---------- */
+function tab(w){const isW=w==="w";$("pane-w").hidden=!isW;$("pane-l").hidden=isW;
+  $("tab-w").classList.toggle("on",isW);$("tab-l").classList.toggle("on",!isW);
+  $("tab-w").setAttribute("aria-selected",isW);$("tab-l").setAttribute("aria-selected",!isW);
+  if(!isW){libDay=day;drawLibTab()}else drawDay()}
+$("tab-w").onclick=()=>tab("w");$("tab-l").onclick=()=>tab("l");
+function drawDays(){const D=$("days");D.innerHTML="";DAYS.forEach(d=>{const b=el("button",d===day?"on":"",d);
+  if(doneThisWeek(d)){b.appendChild(el("span","tk","✓"));b.setAttribute("aria-label",d+", done this week")}
+  b.onclick=()=>{day=d;openRow=-1;drawDays();drawDay()};D.appendChild(b)});
+  $("start").textContent="Start "+day+" workout"}
+function vidBtn(name,video){const b=el("button","icon"+(video?"":" novid"),video?"▶":"?");
+  b.setAttribute("aria-label",(video?"Watch how to do ":"Find a video for ")+name);b.title=video?"How-to video":"No video yet";
+  b.onclick=()=>openVideo(name,video);return b}
+let openRow=-1;
+const tagOf=p=>p.sets+"×"+p.reps+" · "+p.rest+"s";
+function drawDay(){const L=$("dlist"),list=plan[day];L.innerHTML="";
+  if(!list.length)L.appendChild(el("p","empty","No exercises for "+day+" yet. Add some from the library."));
+  list.forEach((p,k)=>{const row=el("div","item"+(k===openRow?" open":""));
+    const b=el("button","ibody");b.setAttribute("aria-expanded",k===openRow);
+    const tag=el("span","tag",tagOf(p));b.append(el("span","no",k+1),el("span","nm",nameOf(p)),tag);
+    b.onclick=()=>{openRow=openRow===k?-1:k;drawDay()};
+    row.append(b,vidBtn(nameOf(p),videoOf(p)));L.appendChild(row);
+    if(k!==openRow)return;
+    const ed=el("div","iedit");
+    [["sets","Sets",1,20],["reps","Reps",1,200],["rest","Rest (s)",10,600]].forEach(([f,lab,lo,hi])=>{
+      const l=el("label",null,lab),inp=el("input");inp.type="number";inp.min=lo;inp.max=hi;inp.inputMode="numeric";inp.value=p[f];
+      inp.onchange=()=>{p[f]=clamp(inp.value,lo,hi,p[f]);inp.value=p[f];tag.textContent=tagOf(p);savePlan()};
+      l.appendChild(inp);ed.appendChild(l)});
+    const acts=el("div","iacts"),up=el("button","ghost sm","↑ Up"),dn=el("button","ghost sm","↓ Down"),rm=el("button","ghost sm danger","Remove");
+    up.disabled=k===0;dn.disabled=k===list.length-1;up.onclick=()=>move(k,-1);dn.onclick=()=>move(k,1);
+    rm.onclick=()=>{const[gone]=list.splice(k,1);openRow=-1;savePlan();drawDay();
+      toast(nameOf(gone)+" removed from "+day,"Undo",()=>{list.splice(k,0,gone);savePlan();drawDay()})};
+    acts.append(up,dn,rm);ed.appendChild(acts);L.appendChild(ed)})}
+function move(k,d){const l=plan[day];[l[k],l[k+d]]=[l[k+d],l[k]];openRow=k+d;savePlan();drawDay()}
+$("voice").onchange=e=>{cfg.voice=e.target.checked;store.set("gym.cfg.v1",cfg)};
+
+/* ---------- Library list (Library tab and the "Add from library" picker share this) ---------- */
+let libQ="",libG="All",libDay="Mon",pickQ="",pickG="All";
+function drawChips(box,cur,onPick){box.innerHTML="";["All",...GROUPS,"Mine"].forEach(G=>{const b=el("button","chip"+(G===cur?" on":""),G);b.onclick=()=>onPick(G);box.appendChild(b)})}
+function libMatches(q,G){const nq=q.trim().toLowerCase();
+  return allLib().filter(x=>(G==="All"||(G==="Mine"?x.custom:x.group===G))&&(!nq||[x.name,...(x.aliases||[])].some(n=>n.toLowerCase().includes(nq))))}
+function drawLibList(box,q,G,targetDay){box.innerHTML="";const items=libMatches(q,G);
+  if(!items.length){box.appendChild(el("p","empty",q.trim()?"No match for “"+q.trim()+"”. Tap “New exercise” to add it.":G==="Mine"?"You haven't added your own exercises yet.":"Nothing here."));return}
+  [...GROUPS,"Other"].forEach(H=>{const its=items.filter(x=>(GROUPS.includes(x.group)?x.group:"Other")===H);if(!its.length)return;
+    box.appendChild(el("h3","lgh",H));
+    its.forEach(x=>{const row=el("div","item"),info=el("div","ibody"),nm=el("span","nm",x.name);
+      if(x.custom)nm.appendChild(el("span","badge","Mine"));
+      info.append(nm,el("span","tag",x.sets+"×"+x.reps));row.append(info,vidBtn(x.name,x.video));
+      if(x.custom){const e=el("button","icon","✎");e.setAttribute("aria-label","Edit "+x.name);e.onclick=()=>openEdit(x);row.appendChild(e)}
+      const a=el("button","icon add","+");a.setAttribute("aria-label","Add "+x.name+" to "+targetDay());
+      a.onclick=()=>{addTo(targetDay(),x);a.textContent="✓";setTimeout(()=>a.textContent="+",1200)};
+      row.appendChild(a);box.appendChild(row)})})}
+function addTo(d,x){plan[d].push({id:x.id,name:x.name,sets:x.sets||3,reps:x.reps||10,rest:x.rest||60});savePlan();
+  if(d===day)drawDay();if($("pick").open)$("ptitle").textContent="Add to "+d+" · "+plan[d].length+" exercises";
+  else toast(x.name+" added to "+d+" (#"+plan[d].length+")")}
+function drawLibTab(){drawChips($("lgroups"),libG,G=>{libG=G;drawLibTab()});
+  const T=$("ldays");T.innerHTML="";T.appendChild(el("span","lab","Add to:"));
+  DAYS.forEach(d=>{const b=el("button","chip"+(d===libDay?" on":""),d);b.onclick=()=>{libDay=d;drawLibTab()};T.appendChild(b)});
+  drawLibList($("llist"),libQ,libG,()=>libDay)}
+$("lsearch").oninput=e=>{libQ=e.target.value;drawLibList($("llist"),libQ,libG,()=>libDay)};
+$("lnew").onclick=()=>openEdit(null,null);
+function openPicker(){pickQ="";$("psearch").value="";$("ptitle").textContent="Add to "+day+" · "+plan[day].length+" exercises";drawPicker();$("pick").showModal()}
+function drawPicker(){drawChips($("pgroups"),pickG,G=>{pickG=G;drawPicker()});drawLibList($("plist"),pickQ,pickG,()=>day)}
+$("psearch").oninput=e=>{pickQ=e.target.value;drawLibList($("plist"),pickQ,pickG,()=>day)};
+$("add").onclick=openPicker;$("pdone").onclick=$("pclose").onclick=()=>$("pick").close();
+$("pnew").onclick=()=>openEdit(null,day);
+function refreshLists(){drawDay();if(!$("pane-l").hidden)drawLibTab();if($("pick").open)drawPicker()}
+
+/* ---------- Add / edit the user's own exercises ---------- */
+GROUPS.forEach(G=>$("fgroup").appendChild(el("option",null,G)));
+let editing=null,editAdd=null;
+function openEdit(x,addDay){editing=x;editAdd=addDay||null;
+  $("etitle").textContent=x?"Edit exercise":"New exercise"+(addDay?" for "+addDay:"");
+  const q=($("pick").open?pickQ:libQ).trim(),G=$("pick").open?pickG:libG;
+  $("fname").value=x?x.name:q;$("fgroup").value=x?x.group:GROUPS.includes(G)?G:"Chest";
+  $("fvideo").value=x&&x.video?"https://youtube.com/shorts/"+x.video:"";vhint();
+  $("fsets").value=x?x.sets:3;$("freps").value=x?x.reps:10;$("frest").value=x?x.rest:60;
+  $("fdel").hidden=!x;$("edit").showModal()}
+function vhint(){const v=$("fvideo").value.trim(),id=ytId(v),h=$("fvhint");
+  h.textContent=!v?"Paste a YouTube Shorts or video link. You can add it later.":id?"✓ Video found":"✗ That doesn't look like a YouTube link.";
+  h.className="fhint"+(!v?"":id?" ok":" bad")}
+$("fvideo").oninput=vhint;$("ecancel").onclick=()=>$("edit").close();
+$("eform").onsubmit=e=>{e.preventDefault();const name=$("fname").value.trim().replace(/\s+/g," ");if(!name)return;
+  const clash=allLib().find(y=>y!==editing&&norm(y.name)===norm(name));
+  if(clash){alert("“"+clash.name+"” is already in the library"+(clash.custom?".":". Add that one instead."));return}
+  const v=$("fvideo").value.trim();if(v&&!ytId(v)){alert("That YouTube link isn't valid. Fix it or leave the box empty.");return}
+  const data={name,group:$("fgroup").value,video:ytId(v),sets:clamp($("fsets").value,1,20,3),reps:clamp($("freps").value,1,200,10),rest:clamp($("frest").value,10,600,60)};
+  let x=editing;if(x)Object.assign(x,data);else{x={id:"c-"+Date.now().toString(36),custom:true,aliases:[],...data};custom.push(x)}
+  store.set("gym.custom.v2",custom);indexLib();
+  if(editing)DAYS.forEach(d=>plan[d].forEach(p=>{if(p.id===x.id)p.name=x.name}));
+  $("edit").close();if(editAdd)addTo(editAdd,x);else if(!editing)toast(x.name+" added to your library");
+  savePlan();refreshLists()};
+$("fdel").onclick=()=>{const x=editing,n=DAYS.reduce((a,d)=>a+plan[d].filter(p=>p.id===x.id).length,0);
+  if(!confirm("Delete “"+x.name+"” from your library?"+(n?" It will also be removed from your workout days ("+n+" place"+(n>1?"s":"")+").":"")))return;
+  custom=custom.filter(y=>y!==x);store.set("gym.custom.v2",custom);DAYS.forEach(d=>{plan[d]=plan[d].filter(p=>p.id!==x.id)});
+  openRow=-1;savePlan();indexLib();$("edit").close();refreshLists()};
+
+/* ---------- How-to video player ---------- */
+let vidOpen=false;
+function openVideo(name,id){$("vname").textContent=name;const F=$("vframe");F.innerHTML="";
+  if(id){const f=document.createElement("iframe");
+    f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&playsinline=1&rel=0&loop=1&playlist="+id;
+    f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;
+    f.referrerPolicy="strict-origin-when-cross-origin";f.title="How to do "+name;
+    F.className="vframe";F.appendChild(f);$("vyt").href="https://www.youtube.com/shorts/"+id;$("vyt").textContent="Watch on YouTube";$("vhint").hidden=false}
+  else{F.className="vframe none";F.appendChild(el("p",null,"No video for this exercise yet."));
+    $("vyt").href="https://www.youtube.com/results?search_query="+encodeURIComponent(name+" proper form")+"&sp=EgIQCQ%253D%253D";
+    $("vyt").textContent="Find one on YouTube";$("vhint").hidden=true}
+  vidOpen=true;unlisten(true);$("vid").showModal()}
+// Closing the player removes the iframe (stops the sound) and lets the coach listen again.
+function videoClosed(){if(!vidOpen)return;$("vframe").innerHTML="";vidOpen=false;if(want&&phase!=="idle"&&!speaking)listen()}
+function closeVideo(){if($("vid").open)$("vid").close();videoClosed()}
+$("vid").addEventListener("close",videoClosed);   // Back button / Esc
+$("vclose").onclick=closeVideo;
+
+/* ---------- Backup ---------- */
+let toastT;
+function toast(msg,act,fn){const T=$("toast");T.innerHTML="";T.appendChild(el("span",null,msg));
+  if(act){const b=el("button",null,act);b.onclick=()=>{fn();T.classList.remove("show")};T.appendChild(b)}
+  T.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>T.classList.remove("show"),act?5000:2200)}
+$("exp").onclick=()=>{const data={app:"voice-gym-coach",version:2,exported:new Date().toISOString(),plan,custom,cfg,done:doneLog};
+  const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download="gym-coach-backup-"+ymd(new Date())+".json";document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+$("imp").onclick=()=>$("impf").click();
+$("impf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const d=JSON.parse(await f.text());if(d.app!=="voice-gym-coach"||!d.plan)throw new Error("it isn't a Voice Gym Coach backup");
+    if(!confirm("Replace your workout days and your own exercises with the backup from "+String(d.exported||"an unknown date").slice(0,10)+"?"))return;
+    custom=(Array.isArray(d.custom)?d.custom:[]).filter(x=>x&&x.id&&x.name).map(x=>({id:String(x.id),custom:true,aliases:[],name:String(x.name),
+      group:GROUPS.includes(x.group)?x.group:"Full body",video:ytId(x.video),sets:clamp(x.sets,1,20,3),reps:clamp(x.reps,1,200,10),rest:clamp(x.rest,10,600,60)}));
+    plan={};DAYS.forEach(k=>plan[k]=(Array.isArray(d.plan[k])?d.plan[k]:[]).filter(p=>p&&p.name).map(p=>({id:p.id||null,name:String(p.name),
+      sets:clamp(p.sets,1,20,3),reps:clamp(p.reps,1,200,10),rest:clamp(p.rest,10,600,60)})));
+    if(d.done&&typeof d.done==="object")doneLog=d.done;
+    store.set("gym.custom.v2",custom);store.set("gym.done.v1",doneLog);indexLib();relink();savePlan();openRow=-1;drawDays();refreshLists();toast("Backup restored")}
+  catch(err){alert("Couldn't read that file: "+err.message)}};
+
+/* ---------- Workout (voice coach) ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,want=false,speaking=false,last=0,wl=null;
-let ex=[],i=0,set=1,phase="idle",left=0,tick=null;
-function parse(t){return t.split("\n").map(l=>l.split("|").map(s=>s.trim())).filter(a=>a[0]).map((a,k)=>({no:k+1,n:a[0],s:Math.max(1,+a[1]||3),r:+a[2]||10,rest:Math.max(10,+a[3]||cfg.rest),set:1}))}
-let t0=0;
+let ex=[],i=0,set=1,phase="idle",left=0,tick=null,t0=0;
 const NUMW={one:1,won:1,two:2,to:2,too:2,three:3,tree:3,four:4,for:4,five:5,six:6,seven:7,eight:8,ate:8,nine:9,ten:10,eleven:11,twelve:12};
 // Do plan exercise number `no` now. The current exercise (with its remaining sets) moves to the end of the queue.
 function switchTo(no){if(phase==="idle")return;
@@ -132,12 +407,10 @@ function switchTo(no){if(phase==="idle")return;
   cur.set=set;const t=ex.splice(j,1)[0];ex.splice(i,1,t);ex.push(cur);set=t.set;
   clearInterval(tick);announce("Okay. "+cur.n+" moved to the end.")}
 function drawQueue(){const L=$("qlist");L.innerHTML="";
-  ex.forEach((e,k)=>{const b=document.createElement("button");b.className="q"+(k<i?" fin":k===i?" cur":"");
+  ex.forEach((e,k)=>{const b=el("button","q"+(k<i?" fin":k===i?" cur":""));
     const left=e.s-(k===i?set:e.set)+1;
-    b.innerHTML='<span class="no"></span><span class="nm"></span><span class="tag"></span>';
-    b.children[0].textContent="#"+e.no;b.children[1].textContent=e.n;
-    b.children[2].textContent=k<i?"":k===i?"now":e.set>1?left+" set"+(left===1?"":"s")+" left":e.s+" × "+e.r;
-    if(k<i){const o=document.createElement("span");o.className="ok";o.textContent="✓";b.appendChild(o);b.disabled=true}
+    b.append(el("span","no","#"+e.no),el("span","nm",e.n),el("span","tag",k<i?"":k===i?"now":e.set>1?left+" set"+(left===1?"":"s")+" left":e.s+" × "+e.r));
+    if(k<i){b.appendChild(el("span","ok","✓"));b.disabled=true}
     else if(k===i)b.disabled=true;
     else{b.onclick=()=>switchTo(e.no);b.setAttribute("aria-label","Do "+e.n+" now")}
     L.appendChild(b)})}
@@ -145,7 +418,7 @@ function speak(t,cb){$("say").textContent=t;try{speechSynthesis.cancel()}catch(e
   const u=new SpeechSynthesisUtterance(t);u.lang="en-IN";u.rate=.95;speaking=true;unlisten(true);
   const fin=()=>{if(!speaking)return;speaking=false;cb&&cb();if(want)listen()};
   u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}
-function listen(){if(!SR||!cfg.voice||speaking||rec)return;want=true;
+function listen(){if(!SR||!cfg.voice||speaking||rec||vidOpen)return;want=true;
   const r=rec=new SR();r.lang="en-IN";r.continuous=true;r.interimResults=false;
   r.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++)heard(e.results[k][0].transcript.toLowerCase())};
   r.onend=()=>{if(rec===r)rec=null;if(want&&!speaking)setTimeout(listen,300)};
@@ -162,7 +435,8 @@ function heard(t){const now=Date.now();if(now-last<1500)return;
   else if(/end workout/.test(t)){last=now;stop("Workout ended.")}}
 function show(){const e=ex[i];$("ename").textContent=e.n;$("einfo").textContent="Set "+set+" of "+e.s+" · "+e.r+" rep"+(e.r===1?"":"s");
   $("state").textContent=phase==="rest"?left+"s":phase==="work"?"Go":"";
-  const n=ex[i+1];$("next").textContent=set<e.s?"Next: set "+(set+1):n?"Next exercise: "+n.n:"Last set";drawQueue()}
+  const n=ex[i+1];$("next").textContent=set<e.s?"Next: set "+(set+1):n?"Next exercise: "+n.n:"Last set";
+  $("howto").textContent=e.video?"▶ How to do "+e.n:"? Find a video for "+e.n;drawQueue()}
 function announce(pre){phase="work";clearInterval(tick);show();const e=ex[i];
   speak((pre?pre+" ":"")+e.n+". Set "+set+" of "+e.s+". "+e.r+" rep"+(e.r===1?"":"s")+". Say done when you finish.")}
 function doneSet(){if(phase!=="work")return;const e=ex[i];let msg,pre="",fin=false;
@@ -181,25 +455,27 @@ function stop(msg){clearInterval(tick);phase="idle";unlisten();
   if(wl){try{wl.release()}catch(e){}wl=null}}
 // All exercises finished: show the big tick and remember the day as done.
 function finish(){clearInterval(tick);phase="idle";unlisten();if(wl){try{wl.release()}catch(e){}wl=null}
-  doneLog[day]=ymd(new Date());try{localStorage.setItem("gym.done.v1",JSON.stringify(doneLog))}catch(e){}
+  doneLog[day]=ymd(new Date());store.set("gym.done.v1",doneLog);
   const mins=Math.max(1,Math.round((Date.now()-t0)/60000)),sets=ex.reduce((a,e)=>a+e.s,0);
   $("ftitle").textContent=day+" workout done";
   $("fsum").textContent=ex.length+" exercises · "+sets+" sets · "+mins+" min";
-  $("flist").innerHTML="";ex.forEach(e=>{const r=document.createElement("div");r.className="q";
-    r.innerHTML='<span class="no"></span><span class="nm"></span><span class="ok">✓</span>';
-    r.children[0].textContent="#"+e.no;r.children[1].textContent=e.n;$("flist").appendChild(r)});
+  $("flist").innerHTML="";ex.forEach(e=>{const r=el("div","q");r.append(el("span","no","#"+e.no),el("span","nm",e.n),el("span","ok","✓"));$("flist").appendChild(r)});
   $("run").style.display="none";$("fin").style.display="block";drawDays();
   speak("Workout complete. Great work today.")}
 $("home-btn").onclick=()=>{try{speechSynthesis.cancel()}catch(e){}$("fin").style.display="none";$("home").style.display="block";window.scrollTo(0,0)};
 async function lock(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&phase!=="idle")lock()});
-$("start").onclick=async()=>{ex=parse(plan[day]);if(!ex.length){alert("Add at least one exercise for "+day+".");return}
+$("start").onclick=async()=>{ex=plan[day].map((p,k)=>({no:k+1,n:nameOf(p),s:p.sets,r:p.reps,rest:p.rest,set:1,video:videoOf(p)}));
+  if(!ex.length){alert("Add at least one exercise for "+day+".");return}
   cfg.voice=$("voice").checked;$("mic").textContent="";
   if(cfg.voice&&navigator.mediaDevices){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){cfg.voice=false;$("mic").textContent="Mic not allowed ("+e.name+")"+(window.self!==window.top?": this page is inside a frame that blocks the mic. Open it directly in Chrome or host the file yourself.":". Allow the microphone in Chrome site settings.")+" Use the Done button."}}
-  i=0;set=1;t0=Date.now();$("home").style.display="none";$("run").style.display="block";lock();want=true;
+  i=0;set=1;t0=Date.now();$("home").style.display="none";$("run").style.display="block";window.scrollTo(0,0);lock();want=true;
   announce("Starting "+day+" workout. "+ex.length+" exercises.")};
 $("done").onclick=()=>{if(phase==="work")doneSet();else endRest()};
 $("skip").onclick=endRest;$("repeat").onclick=()=>announce();$("end").onclick=()=>stop("Workout ended.");
+$("howto").onclick=()=>{const e=ex[i];if(e)openVideo(e.n,e.video)};
+
+(async()=>{await loadLib();loadPlan();libDay=day;drawDays();if(weekend)$("restday").hidden=false;$("voice").checked=cfg.voice;drawDay();$("start").disabled=false})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>

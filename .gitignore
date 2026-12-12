@@ -1,0 +1,19 @@
+# Android signing keys: NEVER commit these. Back them up somewhere safe instead.
+*.keystore
+*.jks
+signing-key-info.txt
+
+# Build outputs from PWABuilder / Bubblewrap
+*.apk
+*.aab
+*.idsig
+*.zip
+android-build/
+
+# Editor / OS clutter
+.DS_Store
+*.swp
+.vscode/
+
+# Local tooling
+.claude/

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Library editor · Voice Gym Coach</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#eef1f4;--card:#fff;--ink:#16202a;--mute:#5d6b78;--acc:#d9480f;--accink:#fff;--line:#d5dce2;--ok:#2b8a3e;--bad:#c92a2a;--warn:#e67700;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10171e;--card:#18222c;--ink:#eef1f4;--mute:#93a1ae;--acc:#ff8a3d;--accink:#10171e;--line:#2a3743;--ok:#51cf66;--bad:#ff6b6b;--warn:#ffa94d;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px}
+h1{margin:0 0 2px;font-size:22px}
+.sub{margin:0 0 10px;color:var(--mute);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+button,.btn{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+button.primary{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input,select{padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;min-width:0}
+input[type=search]{width:220px}
+#status{font-size:13px;color:var(--mute)}
+#status.dirty{color:var(--warn);font-weight:600}
+#stats{margin-left:auto;font-size:13px;color:var(--mute)}
+details.help{margin:6px 0 0;font-size:13px;color:var(--mute)}
+details.help summary{cursor:pointer;color:var(--ink)}
+details.help ol{margin:6px 0;padding-left:20px}
+code{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px}
+main{padding:14px 20px 60px;max-width:1100px}
+.err{background:color-mix(in srgb,var(--bad) 12%,var(--card));border:1px solid var(--bad);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.err ul{margin:4px 0;padding-left:18px}
+.gh{margin:20px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.card{display:grid;grid-template-columns:72px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px}
+.card.bad{border-color:var(--bad)}
+.card.new{border-color:var(--acc)}
+.thumb{width:72px;height:128px;border-radius:6px;background:var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px;text-align:center;border:0;padding:0;cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb.none{cursor:default}
+.f{display:grid;grid-template-columns:2fr 1fr 70px 70px 80px;gap:8px 10px;align-items:end}
+.f label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}
+.f .wide{grid-column:1/3}.f .wide2{grid-column:3/6}
+.f .full{grid-column:1/-1}
+.vrow{display:flex;gap:6px;align-items:center}
+.vrow input{flex:1}
+.vs{font-size:12px;min-width:110px}
+.vs.ok{color:var(--ok)}.vs.bad{color:var(--bad)}.vs.none{color:var(--warn)}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;grid-column:1/-1;font-size:12px;color:var(--mute)}
+.meta .id{font-family:ui-monospace,monospace}
+.meta .sp{flex:1}
+.meta button,.meta .btn{padding:5px 10px;font-size:13px}
+.del{color:var(--bad)}
+dialog{border:0;border-radius:12px;padding:14px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.pvf{width:min(360px,80vw);aspect-ratio:9/16;max-height:78vh;background:#000;border-radius:8px;overflow:hidden}
+.pvf iframe{width:100%;height:100%;border:0}
+@media (max-width:720px){.f{grid-template-columns:1fr 1fr 1fr}.f .wide,.f .wide2{grid-column:1/-1}.card{grid-template-columns:56px 1fr}.thumb{width:56px;height:100px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Exercise library editor</h1>
+  <p class="sub">Owner tool for <code>library.json</code>, the built-in exercises and how-to videos every user of the app gets. It's not linked from the app, and it can't change anything until you commit and push the saved file.</p>
+  <div class="bar">
+    <button id="open">Open library.json…</button>
+    <input type="file" id="openf" accept=".json,application/json" hidden>
+    <button id="save" class="primary" disabled>Save</button>
+    <button id="dl" disabled>Download</button>
+    <button id="copy" disabled>Copy JSON</button>
+    <span id="status">Nothing loaded yet.</span>
+  </div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search name, alias or id">
+    <select id="gf"><option value="">All groups</option></select>
+    <label><input type="checkbox" id="missing"> Missing video only</label>
+    <button id="addex" disabled>+ Add exercise</button>
+    <span id="stats"></span>
+  </div>
+  <details class="help"><summary>How to publish changes</summary>
+    <ol>
+      <li>Click <b>Open library.json…</b> and pick the file in your <code>Gym App</code> folder. In Chrome or Edge, <b>Save</b> then writes straight back to that file. In other browsers, Save downloads a new <code>library.json</code>; replace the old one in the folder with it.</li>
+      <li>Paste a Shorts link (any YouTube link works) into an exercise's video box. Click the thumbnail or ▶ to check it.</li>
+      <li>In a terminal in the folder: <code>git add library.json &amp;&amp; git commit -m "Update exercise videos" &amp;&amp; git push</code></li>
+      <li>About a minute later every phone gets the new library the next time it opens the app.</li>
+    </ol>
+    <p><b>IDs</b> link people's saved workout days to exercises. Pick a good one when you add an exercise; after it's published, leave it alone. Renaming an exercise is safe. Deleting one keeps it in people's days, but without a video.<br>
+    Previews only play when this page is opened from the website (<code>https://…/admin.html</code>) or a local server. From a plain file, use "Open on YouTube".</p>
+  </details>
+</header>
+<main id="main"><div id="errs"></div><div id="list"></div></main>
+<dialog id="pv"><div class="bar" style="margin:0 0 8px"><strong id="pvt" style="flex:1"></strong><a class="btn" id="pvyt" target="_blank" rel="noopener">Open on YouTube</a><button id="pvx">Close</button></div><div class="pvf" id="pvf"></div></dialog>
+<script>
+const GROUPS=["Chest","Back","Shoulders","Arms","Legs","Core","Full body"];
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function ytId(s){s=String(s||"").trim();if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;
+  const m=s.match(/(?:youtu\.be\/|\/shorts\/|\/embed\/|\/live\/|[?&]v=)([A-Za-z0-9_-]{11})/);return m?m[1]:""}
+const slug=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(w=>w!=="s").map(w=>w.length<3?w:/(ss|sh|ch|x)es$/.test(w)?w.slice(0,-2):/[^s]s$/.test(w)?w.slice(0,-1):w).join("");
+let data=null,handle=null,dirty=false,source="";
+GROUPS.forEach(g=>$("gf").appendChild(el("option",null,g)));
+
+function setStatus(){const s=$("status");
+  s.textContent=!data?"Nothing loaded yet.":(dirty?"● Unsaved changes. ":"")+"Source: "+source+(handle?" (Save writes to this file)":" (Save downloads a new file)");
+  s.className=dirty?"dirty":"";["save","dl","copy","addex"].forEach(id=>$(id).disabled=!data);
+  if(data){const n=data.exercises.length,v=data.exercises.filter(e=>ytId(e.video)).length;$("stats").textContent=n+" exercises · "+v+" with video · "+(n-v)+" missing"}}
+function touch(){dirty=true;setStatus()}
+function load(json,src,h){let d;try{d=JSON.parse(json)}catch(e){alert("That file isn't valid JSON: "+e.message);return}
+  if(!d||!Array.isArray(d.exercises)){alert("That doesn't look like library.json (no \"exercises\" list).");return}
+  d.exercises.forEach(e=>{e.aliases=Array.isArray(e.aliases)?e.aliases:[];e.video=e.video||""});
+  data=d;source=src;handle=h||null;dirty=false;$("errs").innerHTML="";render();setStatus()}
+function dirtyOk(){return !dirty||confirm("You have unsaved changes. Discard them?")}
+
+// Load from the website automatically when served over http(s).
+if(/^https?:/.test(location.protocol))fetch("library.json",{cache:"no-cache"}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{if(!data)load(t,"website copy")}).catch(()=>{});
+
+$("open").onclick=async()=>{if(!dirtyOk())return;
+  if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker({types:[{description:"library.json",accept:{"application/json":[".json"]}}]});
+      const f=await h.getFile();load(await f.text(),f.name,h)}catch(e){if(e.name!=="AbortError")alert(e.message)}}
+  else $("openf").click()};
+$("openf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f)load(await f.text(),f.name+" (uploaded)")};
+
+/* ---------- list ---------- */
+function matches(e){const q=$("q").value.trim().toLowerCase(),g=$("gf").value;
+  return(!g||e.group===g)&&(!$("missing").checked||!ytId(e.video))&&(!q||[e.name,e.id,...e.aliases].some(s=>String(s).toLowerCase().includes(q)))}
+const cards=new Map();
+function render(){const L=$("list");L.innerHTML="";cards.clear();if(!data)return;const shown=data.exercises.filter(matches);
+  if(!shown.length){L.appendChild(el("p",null,"No exercises match."));return}
+  const newOnes=shown.filter(e=>e._new);if(newOnes.length){L.appendChild(el("div","gh","New (not saved yet)"));newOnes.forEach(e=>L.appendChild(card(e)))}
+  [...GROUPS,"Other"].forEach(G=>{const its=shown.filter(e=>!e._new&&(GROUPS.includes(e.group)?e.group:"Other")===G);if(!its.length)return;
+    L.appendChild(el("div","gh",G+" · "+its.length));its.forEach(e=>L.appendChild(card(e)))})}
+function card(e){const c=el("div","card"+(e._new?" new":""));cards.set(e,c);
+  const th=el("button","thumb");c.appendChild(th);
+  const f=el("div","f");c.appendChild(f);
+  const field=(label,input,cls)=>{const l=el("label",cls,label);l.appendChild(input);f.appendChild(l);return input};
+  const name=field("Name",inp(e.name),"");
+  name.oninput=()=>{e.name=name.value;if(e._new&&!e._idTouched){e.id=slug(name.value);idIn.value=e.id}touch()};
+  const grp=el("select");GROUPS.forEach(g=>grp.appendChild(el("option",null,g)));grp.value=GROUPS.includes(e.group)?e.group:"Full body";
+  if(!GROUPS.includes(e.group))e.group=grp.value;
+  field("Group",grp).onchange=()=>{e.group=grp.value;touch()};
+  [["sets","Sets",1,20],["reps","Reps",1,200],["rest","Rest (s)",10,600]].forEach(([k,lab,lo,hi])=>{const i=inp(e[k],"number");i.min=lo;i.max=hi;
+    field(lab,i).oninput=()=>{e[k]=Math.min(hi,Math.max(lo,Math.round(+i.value)||lo));touch()}});
+  const al=field("Aliases (other names people type, comma separated; used to match old plans)",inp(e.aliases.join(", ")),"full");
+  al.oninput=()=>{e.aliases=al.value.split(",").map(s=>s.trim()).filter(Boolean);touch()};
+  const vl=el("label","full","YouTube video");const vr=el("div","vrow");const vi=inp(ytId(e.video)?"https://youtube.com/shorts/"+ytId(e.video):e.video||"");vi.placeholder="Paste a Shorts link, e.g. https://youtube.com/shorts/abc123XYZ_0";
+  const vs=el("span","vs");vr.append(vi,vs);vl.appendChild(vr);f.appendChild(vl);
+  const meta=el("div","meta");f.appendChild(meta);
+  const idIn=inp(e.id);idIn.className="id";idIn.size=24;idIn.readOnly=!e._new;idIn.title=e._new?"Permanent ID. Choose it now.":"ID can't change after publishing (it links users' saved days)";
+  idIn.oninput=()=>{e.id=slug(idIn.value)||e.id;e._idTouched=true;touch()};idIn.onblur=()=>idIn.value=e.id;
+  meta.append(el("span",null,"ID"),idIn,el("span","sp"));
+  const pv=el("button",null,"▶ Preview"),yt=el("a","btn","Open on YouTube"),find=el("a","btn","🔍 Find on YouTube"),del=el("button","del","Delete");
+  yt.target=find.target="_blank";yt.rel=find.rel="noopener";
+  find.href="https://www.youtube.com/results?search_query="+encodeURIComponent(e.name+" proper form")+"&sp=EgIQCQ%253D%253D";
+  meta.append(pv,yt,find,del);
+  const sync=()=>{const raw=vi.value.trim(),id=ytId(raw);e.video=id||raw;
+    vs.textContent=!raw?"⚠ No video":id?"✓ "+id:"✗ Not a YouTube link";vs.className="vs "+(!raw?"none":id?"ok":"bad");
+    th.innerHTML="";th.className="thumb"+(id?"":" none");
+    if(id){const im=el("img");im.loading="lazy";im.alt="Thumbnail";im.src="https://i.ytimg.com/vi/"+id+"/hqdefault.jpg";th.appendChild(im);th.title="Preview"}
+    else th.textContent="no video";
+    pv.disabled=!id;yt.hidden=!id;yt.href=id?"https://www.youtube.com/shorts/"+id:"#"};
+  vi.oninput=()=>{sync();touch()};sync();
+  th.onclick=pv.onclick=()=>{const id=ytId(e.video);if(id)preview(e.name,id)};
+  find.onclick=()=>{find.href="https://www.youtube.com/results?search_query="+encodeURIComponent(e.name+" proper form")+"&sp=EgIQCQ%253D%253D"};
+  del.onclick=()=>{if(!confirm("Delete “"+e.name+"”?\n\nPeople who already have it in a workout day keep it there, but without a video."))return;
+    data.exercises.splice(data.exercises.indexOf(e),1);touch();render()};
+  return c}
+function inp(v,type){const i=el("input");if(type)i.type=type;i.value=v==null?"":v;return i}
+["q","gf","missing"].forEach(id=>$(id).addEventListener("input",render));
+$("addex").onclick=()=>{const e={id:"new-exercise",name:"",group:$("gf").value||"Chest",sets:3,reps:10,rest:60,video:"",aliases:[],_new:true};
+  data.exercises.unshift(e);$("q").value="";$("missing").checked=false;touch();render();
+  const c=document.querySelector(".card.new input");c&&c.focus();scrollTo(0,0)};
+
+/* ---------- preview ---------- */
+function preview(name,id){$("pvt").textContent=name;$("pvyt").href="https://www.youtube.com/shorts/"+id;const F=$("pvf");F.innerHTML="";
+  const f=el("iframe");f.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&rel=0&playsinline=1";f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.referrerPolicy="strict-origin-when-cross-origin";f.allowFullscreen=true;F.appendChild(f);$("pv").showModal()}
+const pvDone=()=>{$("pvf").innerHTML=""};$("pvx").onclick=()=>{$("pv").close();pvDone()};$("pv").addEventListener("close",pvDone);
+
+/* ---------- validate + save ---------- */
+function validate(){const errs=[],ids={},names={};
+  data.exercises.forEach((e,k)=>{const who="“"+(e.name||"(no name)")+"”";e.name=String(e.name||"").trim().replace(/\s+/g," ");
+    if(!e.name)errs.push(["Exercise #"+(k+1)+" has no name.",e]);
+    if(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.id||""))errs.push([who+" needs an ID made of lowercase letters, numbers and dashes.",e]);
+    else if(ids[e.id])errs.push([who+" has the same ID as “"+ids[e.id].name+"” ("+e.id+").",e],["",ids[e.id]]);else ids[e.id]=e;
+    const n=norm(e.name);if(n&&names[n])errs.push([who+" has the same name as “"+names[n].name+"”.",e],["",names[n]]);else names[n]=e;
+    if(e.video&&!ytId(e.video))errs.push([who+": the video isn't a valid YouTube link.",e])});
+  return errs}
+function serialize(){const order=e=>{const i=GROUPS.indexOf(e.group);return i<0?99:i};
+  const list=data.exercises.map((e,k)=>({e,k})).sort((a,b)=>order(a.e)-order(b.e)||a.k-b.k).map(({e})=>({id:e.id,name:e.name,group:e.group,
+    sets:+e.sets||3,reps:+e.reps||10,rest:+e.rest||60,video:ytId(e.video),aliases:[...new Set(e.aliases.map(s=>s.trim()).filter(Boolean))]}));
+  const today=new Date().toLocaleDateString("en-CA");
+  return '{\n "version": '+(+data.version||1)+',\n "updated": "'+today+'",\n "exercises": [\n'+list.map(x=>"  "+JSON.stringify(x)).join(",\n")+"\n ]\n}\n"}
+function check(){const errs=validate(),E=$("errs");E.innerHTML="";document.querySelectorAll(".card.bad").forEach(c=>c.classList.remove("bad"));
+  if(!errs.length)return true;
+  const box=el("div","err");box.appendChild(el("strong",null,"Fix these before saving:"));const ul=el("ul");errs.forEach(([m])=>m&&ul.appendChild(el("li",null,m)));box.appendChild(ul);E.appendChild(box);
+  errs.forEach(([,e])=>{const c=cards.get(e);c&&c.classList.add("bad")});scrollTo(0,0);return false}
+function afterSave(){data.exercises.forEach(e=>{delete e._new;delete e._idTouched});dirty=false;render();setStatus()}
+function download(txt){const a=el("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download="library.json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+$("save").onclick=async()=>{if(!check())return;const txt=serialize();
+  if(handle){try{const w=await handle.createWritable();await w.write(txt);await w.close();afterSave();$("status").textContent="✓ Saved to "+source+". Now commit and push it with git."}
+    catch(e){alert("Couldn't write the file ("+e.message+"). Downloading it instead.");download(txt);afterSave()}}
+  else{download(txt);afterSave();$("status").textContent="✓ Downloaded library.json. Replace the one in your Gym App folder with it, then commit and push."}};
+$("dl").onclick=()=>{if(check())download(serialize())};
+$("copy").onclick=async()=>{if(!check())return;try{await navigator.clipboard.writeText(serialize());$("status").textContent="✓ Copied. You can paste it into library.json on GitHub (pencil icon → Commit changes)."}catch(e){alert("Copy failed: "+e.message)}};
+addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="s"&&data){e.preventDefault();$("save").click()}});
+addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+setStatus();
+</script>
+</body>
+</html>
