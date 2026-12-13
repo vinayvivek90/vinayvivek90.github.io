@@ -56,6 +56,7 @@ input[type=search],dialog input:not([type]),dialog input[type=url],dialog select
 .chip{flex:none;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:500 15px Barlow,sans-serif}
 .chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .lab{flex:none;align-self:center;color:var(--mute);font-size:14px;margin-right:2px}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.opt input{margin-top:4px;width:18px;height:18px;flex:none}.opt small{display:block;color:var(--mute);font-size:13px}
 .lgh{font:700 16px "Barlow Condensed",sans-serif;margin:16px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 h2.sec{font:700 22px "Barlow Condensed",sans-serif;margin:28px 0 4px}
 /* workout screen */
@@ -140,9 +141,9 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <div class="days" id="days"></div>
     <div id="dlist"></div>
     <button class="ghost wide" id="add">+ Add from library</button>
-    <div class="row"><label><input type="checkbox" id="voice" checked> Listen for my voice (say “done”)</label></div>
+    <div class="row"><label><input type="checkbox" id="voice"> Listen for my voice (say “done”)</label></div>
     <button class="cta" id="start" disabled>Loading…</button>
-    <p class="note">Tap an exercise to change its sets, reps and rest, or to move or remove it. ▶ plays a how-to video. Use a Bluetooth headset so the coach can hear you; voice recognition and videos need internet. If a machine is busy during the workout, say “number 4” (or tap it) to switch; the skipped exercise moves to the end.</p>
+    <p class="note">Tap an exercise to change its sets, reps and rest, or to move or remove it. ▶ plays a how-to video. Voice works best without music: Bluetooth earbuds can’t play music and use their mic at the same time, so music pauses while the coach listens. With music on, use the Done button or your watch (⚙ Settings). Voice and videos need internet. If a machine is busy during the workout, say “number 4” (or tap it) to switch; the skipped exercise moves to the end.</p>
   </div>
 
   <div id="pane-l" role="tabpanel" hidden>
@@ -218,6 +219,14 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <div id="spick"></div>
   <p class="hint">Turning a day off hides it but keeps its exercises, in case you turn it back on.</p>
   <button class="cta" id="ssave">Save workout days</button>
+  <h3 class="lgh" style="margin-top:26px">During the workout</h3>
+  <label class="opt"><input type="checkbox" id="oduck"><span>Lower my music while the coach speaks<small>Spotify, YouTube Music etc. dip for a moment, then come back. Not every phone or music app does this.</small></span></label>
+  <label class="opt"><input type="checkbox" id="ochime"><span>Chime before the coach speaks<small>A short ding so you notice the coach over loud music.</small></span></label>
+  <label class="opt"><input type="checkbox" id="onotify"><span>Controls on my watch / band<small>Shows the current set in a notification with Done, Skip rest and +30s buttons. Your watch shows it and buzzes when rest is over. No microphone needed, so music keeps playing.</small></span></label>
+  <label class="opt"><input type="checkbox" id="oswipe"><span>Swiping the notification away counts as Done<small>For bands without buttons. Works only if swiping it away on the band also clears it on the phone. Test it below.</small></span></label>
+  <p class="hint" id="nstat"></p>
+  <button class="ghost wide" id="ntest">Send a test notification</button>
+  <p class="hint">If the watch shows nothing, open your watch's phone app (Wear OS, Galaxy Wearable, Zepp, Mi Fitness, NoiseFit…) and allow notifications from Chrome (or Gym Coach, if installed as an app). To stop the phone ringing for each one, set this site's notifications to vibrate only in Android settings.</p>
   <h3 class="lgh" style="margin-top:26px">Backup</h3>
   <p class="hint">Your workout days and your own exercises are saved only on this phone. Export a backup file now and then, and import it if you change phones or clear Chrome's data.</p>
   <div class="row"><button class="ghost" id="exp">Export backup</button><button class="ghost" id="imp">Import backup</button></div>
@@ -268,7 +277,7 @@ async function loadLib(){
 
 /* ---------- Workout days ----------
    plan = {Mon:[{id,name,sets,reps,rest}], ...}. id points into the library; name is a backup copy. */
-let plan=null,cfg=store.get("gym.cfg.v1",{voice:true}),day="Mon";
+let plan=null,cfg=store.get("gym.cfg.v1",{voice:false}),day="Mon";
 const savePlan=()=>store.set("gym.plan.v2",plan);
 function fromText(t){return String(t||"").split("\n").map(l=>l.split("|").map(s=>s.trim())).filter(a=>a[0]).map(a=>{const L=byName[norm(a[0])];
   return{id:L?L.id:null,name:L?L.name:a[0],sets:clamp(a[1],1,20,3),reps:clamp(a[2],1,200,10),rest:clamp(a[3],10,600,60)}})}
@@ -301,7 +310,7 @@ function dayPicker(box,initial,onChange){let sel=new Set(initial);
   draw()}
 let setupDays=[],settingsDays=[];
 $("setupGo").onclick=()=>{applyDays(setupDays);$("setup").hidden=true;$("home").style.display="block";$("start").disabled=false;window.scrollTo(0,0)};
-$("gear").onclick=()=>{dayPicker($("spick"),DAYS,l=>{settingsDays=l;$("ssave").disabled=!l.length});$("settings").showModal()};
+$("gear").onclick=()=>{drawOpts();dayPicker($("spick"),DAYS,l=>{settingsDays=l;$("ssave").disabled=!l.length});$("settings").showModal()};
 $("sclose").onclick=()=>$("settings").close();
 $("ssave").onclick=()=>{applyDays(settingsDays);$("settings").close();toast("Workout days: "+DAYS.join(", "))};
 // Completed workouts: {Mon:"2026-12-07", ...}. A day shows a tick if it was finished this week (since Monday).
@@ -471,10 +480,80 @@ function drawQueue(){const L=$("qlist");L.innerHTML="";
     else if(k===i)b.disabled=true;
     else{b.onclick=()=>switchTo(e.no);b.setAttribute("aria-label","Do "+e.n+" now")}
     L.appendChild(b)})}
+// ---- Settings for the workout (cfg keys that may be missing in older saves get their defaults here) ----
+const OPT_DEF={duck:true,chime:true,notify:false,swipe:false};
+function opt(k){return cfg[k]===undefined?OPT_DEF[k]:cfg[k]}
+
+// ---- Music ducking and chime ----
+// Android lowers other apps' music while a page plays a short sound (under 5 s), the way map directions do.
+// So while the coach talks we loop a 3 s near-silent clip, and remove it afterwards so the music comes back up.
+const audio={url:null,el:null,ctx:null,offT:0};
+function silentWav(){const rate=8000,n=rate*3,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let k=0;k<t.length;k++)v.setUint8(o+k,t.charCodeAt(k))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let k=0;k<n;k++)v.setInt16(44+k*2,k%2?1:-1,true); // inaudible, but not digital silence
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+// Called from the Start tap: browsers only allow sound after the user has tapped something.
+function audioUnlock(){try{if(!audio.url)audio.url=silentWav();const A=window.AudioContext||window.webkitAudioContext;
+  if(A&&!audio.ctx)audio.ctx=new A();if(audio.ctx&&audio.ctx.state==="suspended")audio.ctx.resume()}catch(e){}}
+// Returns true when ducking has just started, so the caller waits a moment for the music to dip.
+function duckOn(){clearTimeout(audio.offT);if(!opt("duck")||!audio.url)return false;if(audio.el)return false;
+  const a=audio.el=new Audio(audio.url);a.loop=true;a.play().catch(()=>{if(audio.el===a)audio.el=null});return true}
+function duckOff(){clearTimeout(audio.offT);audio.offT=setTimeout(()=>{const a=audio.el;audio.el=null;
+  if(a){try{a.pause();a.removeAttribute("src");a.load()}catch(e){}}},700)}
+function chime(){const c=audio.ctx;if(!c)return false;try{if(c.state==="suspended")c.resume();const t=c.currentTime+.02;
+  [[880,0],[1318.5,.14]].forEach(([f,d])=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.015);g.gain.exponentialRampToValueAtTime(.001,t+d+.35);
+    o.connect(g).connect(c.destination);o.start(t+d);o.stop(t+d+.4)});return true}catch(e){return false}}
+
+// ---- Notifications (shown on a paired watch or band) ----
+// One notification, replaced at each step. Its buttons come back through sw.js as messages.
+// nStep numbers each one, so a tap on an old notification is ignored.
+let nStep=0;
+const canNotify=()=>"Notification" in window&&"serviceWorker" in navigator;
+async function askNotify(){if(!canNotify())return false;if(Notification.permission==="default"){try{await Notification.requestPermission()}catch(e){}}drawNstat();return Notification.permission==="granted"}
+async function postNote(title,o){if(!canNotify()||Notification.permission!=="granted")return;
+  const r=await navigator.serviceWorker.getRegistration();if(!r)return;const step=++nStep;
+  try{await r.showNotification(title,{body:o.body,tag:"gym",renotify:!!o.buzz,silent:!o.buzz,vibrate:o.buzz?[300,120,300,120,300]:undefined,
+    requireInteraction:!!o.sticky,actions:o.actions||[],icon:"icon-192.png",badge:"icon-192.png",data:{step,kind:o.kind}})}catch(e){}}
+const hhmm=t=>new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit",second:"2-digit"});
+function notifyStep(work){if(!opt("notify"))return;const e=ex[i];if(!e)return;
+  if(work){const later=ex.some((x,k)=>k>i);
+    postNote(e.n+" · set "+set+"/"+e.s,{body:e.r+" rep"+(e.r===1?"":"s")+(opt("swipe")?" · swipe away when done":""),buzz:true,sticky:true,kind:"work",
+      actions:[{action:"done",title:"✓ Done"}].concat(later?[{action:"skipex",title:"Skip exercise"}]:[])})}
+  else postNote("Rest "+Math.max(0,left)+"s · until "+hhmm(restEnd),{body:"Next: "+e.n+", set "+set+" of "+e.s,sticky:true,kind:"rest",
+      actions:[{action:"skiprest",title:"Skip rest"},{action:"plus30",title:"+30s"}]})}
+function notifyFinish(sets,mins){if(opt("notify"))postNote("Workout complete ✓",{body:ex.length+" exercises · "+sets+" sets · "+mins+" min",buzz:true,kind:"fin"})}
+async function clearNotes(){try{const r=canNotify()&&await navigator.serviceWorker.getRegistration();if(r)(await r.getNotifications({tag:"gym"})).forEach(n=>n.close())}catch(e){}}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",ev=>{const d=ev.data;if(!d||d.app!=="gym"||d.step!==nStep)return;
+  if(d.kind==="test"){toast(d.type==="close"?"Swipe-away reached the app ✓ You can use “swipe = Done”.":"Button works ✓");return}
+  if(d.type==="close"){if(opt("swipe")&&d.kind==="work"&&phase==="work")doneSet();return}
+  if(d.action==="done"&&phase==="work")doneSet();
+  else if(d.action==="skiprest")endRest();
+  else if(d.action==="plus30")addRest(30);
+  else if(d.action==="skipex"&&phase==="work"){const n=ex.find((x,k)=>k>i);if(n)switchTo(n.no)}});
+function drawNstat(){const S=$("nstat");$("oswipe").disabled=!$("onotify").checked;
+  S.textContent=!canNotify()?"This browser can't show notifications.":Notification.permission==="denied"?"Notifications are blocked for this site. Allow them in Chrome: ⋮ → Settings → Site settings → Notifications.":
+    Notification.permission==="granted"?"":"Chrome will ask to allow notifications when you turn this on."}
+function drawOpts(){["duck","chime","notify","swipe"].forEach(k=>$("o"+k).checked=!!opt(k));drawNstat()}
+["duck","chime","swipe"].forEach(k=>$("o"+k).onchange=e=>{cfg[k]=e.target.checked;store.set("gym.cfg.v1",cfg)});
+$("onotify").onchange=async e=>{let on=e.target.checked;if(on&&!(await askNotify()))on=false;
+  e.target.checked=on;cfg.notify=on;store.set("gym.cfg.v1",cfg);drawNstat()};
+$("ntest").onclick=async()=>{audioUnlock();if(!(await askNotify())){drawNstat();return}
+  await postNote("Gym Coach test",{body:"Tap ✓ Done here or on your watch. Or swipe it away to test swiping.",buzz:true,kind:"test",actions:[{action:"done",title:"✓ Done"}]});
+  toast("Test sent. Check your watch.")};
+
+// Speak an instruction: lower other apps' music first (duckOn), play a chime, then talk. A newer call replaces a pending one.
+let speakSeq=0;
 function speak(t,cb){$("say").textContent=t;try{speechSynthesis.cancel()}catch(e){}
-  const u=new SpeechSynthesisUtterance(t);u.lang="en-IN";u.rate=.95;speaking=true;unlisten(true);
-  const fin=()=>{if(!speaking)return;speaking=false;cb&&cb();if(want)listen()};
-  u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}
+  const seq=++speakSeq;speaking=true;unlisten(true);duckOn();
+  const go=()=>{if(seq!==speakSeq)return;
+    const u=new SpeechSynthesisUtterance(t);u.lang="en-IN";u.rate=.95;
+    const fin=()=>{if(seq!==speakSeq||!speaking)return;speaking=false;duckOff();cb&&cb();if(want)listen()};
+    u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)};
+  let wait=duckOn()?350:0;
+  if(opt("chime")&&chime())wait=Math.max(wait,150)+350;
+  wait?setTimeout(go,wait):go()}
 function listen(){if(!SR||!cfg.voice||speaking||rec||vidOpen)return;want=true;
   const r=rec=new SR();r.lang="en-IN";r.continuous=true;r.interimResults=false;
   r.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++)heard(e.results[k][0].transcript.toLowerCase())};
@@ -494,20 +573,25 @@ function show(){const e=ex[i];$("ename").textContent=e.n;$("einfo").textContent=
   $("state").textContent=phase==="rest"?left+"s":phase==="work"?"Go":"";
   const n=ex[i+1];$("next").textContent=set<e.s?"Next: set "+(set+1):n?"Next exercise: "+n.n:"Last set";
   $("howto").textContent=e.video?"▶ How to do "+e.n:"? Find a video for "+e.n;drawQueue()}
-function announce(pre){phase="work";clearInterval(tick);show();const e=ex[i];
-  speak((pre?pre+" ":"")+e.n+". Set "+set+" of "+e.s+". "+e.r+" rep"+(e.r===1?"":"s")+". Say done when you finish.")}
+function announce(pre){phase="work";clearInterval(tick);show();const e=ex[i];notifyStep(true);
+  speak((pre?pre+" ":"")+e.n+". Set "+set+" of "+e.s+". "+e.r+" rep"+(e.r===1?"":"s")+(cfg.voice?". Say done when you finish.":"."))}
 function doneSet(){if(phase!=="work")return;const e=ex[i];let msg,pre="",fin=false;
   if(set<e.s){set++;msg="Good. Relax. Rest "+e.rest+" seconds."}
   else if(i<ex.length-1){i++;set=ex[i].set;pre="Next exercise.";msg="Exercise complete. Relax. Rest "+e.rest+" seconds. Next up: "+ex[i].n+"."}
   else{fin=true}
   if(fin){finish();return}
   rest(e.rest,msg,pre)}
-function rest(sec,msg,pre){phase="rest";left=sec;show();speak(msg);clearInterval(tick);
-  tick=setInterval(()=>{left--;$("state").textContent=left+"s";
-    if(left===10&&sec>20)speak("Ten seconds.");
-    if(left<=0){clearInterval(tick);announce(pre)}},1000)}
-function endRest(){if(phase!=="rest")return;clearInterval(tick);announce()}
-function stop(msg){clearInterval(tick);phase="idle";unlisten();
+// Rest counts down to a fixed end time, so it stays right even if Chrome slows timers, and +30s just moves the end.
+let restEnd=0,restPre="",restLong=false;
+function rest(sec,msg,pre){phase="rest";restEnd=Date.now()+sec*1000;restPre=pre;restLong=sec>20;left=sec;show();speak(msg);notifyStep(false);clearInterval(tick);
+  tick=setInterval(restTick,250)}
+function restTick(){const l=Math.ceil((restEnd-Date.now())/1000);if(l===left)return;
+  if(l<=10&&left>10&&restLong)speak("Ten seconds.");
+  left=l;$("state").textContent=Math.max(0,l)+"s";
+  if(l<=0){clearInterval(tick);announce(restPre)}}
+function addRest(s){if(phase!=="rest")return;restEnd+=s*1000;restLong=true;left=Math.ceil((restEnd-Date.now())/1000);$("state").textContent=left+"s";speak("Okay, "+s+" more seconds.");notifyStep(false)}
+function endRest(){if(phase!=="rest")return;clearInterval(tick);announce(restPre)}
+function stop(msg){clearInterval(tick);phase="idle";unlisten();clearNotes();
   speak(msg,()=>{$("run").style.display="none";$("home").style.display="block"});
   if(wl){try{wl.release()}catch(e){}wl=null}}
 // All exercises finished: show the big tick and remember the day as done.
@@ -518,7 +602,7 @@ function finish(){clearInterval(tick);phase="idle";unlisten();if(wl){try{wl.rele
   $("fsum").textContent=ex.length+" exercises · "+sets+" sets · "+mins+" min";
   $("flist").innerHTML="";ex.forEach(e=>{const r=el("div","q");r.append(el("span","no","#"+e.no),el("span","nm",e.n),el("span","ok","✓"));$("flist").appendChild(r)});
   $("run").style.display="none";$("fin").style.display="block";drawDays();
-  speak("Workout complete. Great work today.")}
+  speak("Workout complete. Great work today.");notifyFinish(sets,mins)}
 $("home-btn").onclick=()=>{try{speechSynthesis.cancel()}catch(e){}$("fin").style.display="none";$("home").style.display="block";window.scrollTo(0,0)};
 async function lock(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&phase!=="idle")lock()});
@@ -526,6 +610,7 @@ $("start").onclick=async()=>{ex=plan[day].map((p,k)=>({no:k+1,n:nameOf(p),s:p.se
   if(!ex.length){alert("Add at least one exercise for "+day+".");return}
   cfg.voice=$("voice").checked;$("mic").textContent="";
   if(cfg.voice&&navigator.mediaDevices){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}catch(e){cfg.voice=false;$("mic").textContent="Mic not allowed ("+e.name+")"+(window.self!==window.top?": this page is inside a frame that blocks the mic. Open it directly in Chrome or host the file yourself.":". Allow the microphone in Chrome site settings.")+" Use the Done button."}}
+  audioUnlock();if(opt("notify"))await askNotify();
   i=0;set=1;t0=Date.now();$("home").style.display="none";$("run").style.display="block";window.scrollTo(0,0);lock();want=true;
   announce("Starting "+day+" workout. "+ex.length+" exercises.")};
 $("done").onclick=()=>{if(phase==="work")doneSet();else endRest()};
