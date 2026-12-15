@@ -9,10 +9,10 @@ A hands-free workout coach for the gym. It reads out each exercise and set, time
 - Library of 70+ exercises, each with a YouTube Shorts how-to video (plays inside the app)
 - Users can add their own exercises (with their own video link)
 - Backup export/import of days and own exercises
-- Voice commands (optional): "done", "skip", "repeat", "number 4" (switch exercise), "end workout"
+- Voice commands (optional): "done", "skip", "repeat", "move down" (do the next exercise first), "number 4" (switch exercise), "end workout"
 - Watch / band controls: a notification with Done, Skip exercise, Skip rest and +30s buttons; the watch buzzes when rest is over. Optional "swipe away = Done" for bands without buttons
 - Lowers other apps' music while the coach speaks, with a chime before each instruction
-- Busy machine? Switch to another exercise; the skipped one moves to the end
+- Busy machine? "Move down" does the next exercise first and the current one right after it, or switch to any exercise (the skipped one moves to the end). ↑ ↓ reorder the rest during the workout
 - Completion screen with a tick, and a ✓ on each day finished this week
 - Works offline once loaded (voice recognition needs internet)
 

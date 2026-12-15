@@ -79,6 +79,9 @@ h2.sec{font:700 22px "Barlow Condensed",sans-serif;margin:28px 0 4px}
 .q.fin{opacity:.55}
 .q.fin .nm{text-decoration:line-through}
 .q .ok{color:var(--ok);font-weight:700}
+.q.row{padding:0;gap:0}.q.row .qb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.q .qa{flex:none;width:40px;align-self:stretch;border:0;border-left:1px solid var(--line);background:none;color:var(--ink);font-size:18px}
+.q .qa:disabled{color:var(--line)}
 /* finish screen */
 #fin{display:none;text-align:center;padding-top:30px}
 #fin svg{width:150px;height:150px}
@@ -167,7 +170,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <button class="ghost wide" id="howto">▶ How-to video</button>
   <div id="queue">
     <h2>Today's exercises</h2>
-    <p class="qhint">Machine busy? Tap an exercise, or say “number 4”, to do it now. The current one moves to the end.</p>
+    <p class="qhint">Machine busy? Say “move down” (or tap ↓ on the current one) to do the next exercise first; the current one comes right after it. To do another one now, tap it or say “number 4”; the current one moves to the end. ↑ ↓ reorder the rest.</p>
     <div id="qlist"></div>
   </div>
 </section>
@@ -472,14 +475,21 @@ function switchTo(no){if(phase==="idle")return;
   if(j<0){speak(ex.some((e,k)=>k<i&&e.no===no)?"Number "+no+" is already done.":"There is no exercise number "+no+".");return}
   cur.set=set;const t=ex.splice(j,1)[0];ex.splice(i,1,t);ex.push(cur);set=t.set;
   clearInterval(tick);announce("Okay. "+cur.n+" moved to the end.")}
+// "Move down": do the next exercise now; the current one (with its remaining sets) comes right after it.
+function moveDown(){if(phase==="idle")return;const cur=ex[i],nx=ex[i+1];
+  if(!nx){speak("This is the last exercise. Nothing to move it below.");return}
+  cur.set=set;ex[i]=nx;ex[i+1]=cur;set=nx.set;clearInterval(tick);announce("Okay. "+cur.n+" moved down.")}
+// Reorder exercises still to come (positions after the current one). No announcement; the list just updates.
+function moveQ(k,d){const j=k+d;if(k<=i||j<=i||j>=ex.length)return;[ex[k],ex[j]]=[ex[j],ex[k]];show()}
 function drawQueue(){const L=$("qlist");L.innerHTML="";
-  ex.forEach((e,k)=>{const b=el("button","q"+(k<i?" fin":k===i?" cur":""));
-    const left=e.s-(k===i?set:e.set)+1;
-    b.append(el("span","no","#"+e.no),el("span","nm",e.n),el("span","tag",k<i?"":k===i?"now":e.set>1?left+" set"+(left===1?"":"s")+" left":e.s+" × "+e.r));
-    if(k<i){b.appendChild(el("span","ok","✓"));b.disabled=true}
-    else if(k===i)b.disabled=true;
-    else{b.onclick=()=>switchTo(e.no);b.setAttribute("aria-label","Do "+e.n+" now")}
-    L.appendChild(b)})}
+  ex.forEach((e,k)=>{const left=e.s-(k===i?set:e.set)+1,parts=[el("span","no","#"+e.no),el("span","nm",e.n),el("span","tag",k<i?"":k===i?"now":e.set>1?left+" set"+(left===1?"":"s")+" left":e.s+" × "+e.r)];
+    if(k<i){const r=el("div","q fin");r.append(...parts,el("span","ok","✓"));L.appendChild(r);return}
+    const r=el("div","q row"+(k===i?" cur":"")),b=el("button","qb");b.append(...parts);r.appendChild(b);
+    const arrow=(t,lbl,ok,fn)=>{const a=el("button","qa",t);a.setAttribute("aria-label",lbl);a.disabled=!ok;a.onclick=fn;r.appendChild(a)};
+    if(k===i){b.disabled=true;arrow("↓","Move "+e.n+" down and do the next exercise now",k+1<ex.length,moveDown)}
+    else{b.onclick=()=>switchTo(e.no);b.setAttribute("aria-label","Do "+e.n+" now");
+      arrow("↑","Move "+e.n+" up",k-1>i,()=>moveQ(k,-1));arrow("↓","Move "+e.n+" down",k+1<ex.length,()=>moveQ(k,1))}
+    L.appendChild(r)})}
 // ---- Settings for the workout (cfg keys that may be missing in older saves get their defaults here) ----
 const OPT_DEF={duck:true,chime:true,notify:false,swipe:false};
 function opt(k){return cfg[k]===undefined?OPT_DEF[k]:cfg[k]}
@@ -565,6 +575,7 @@ function heard(t){const now=Date.now();if(now-last<1500)return;
   const m=t.match(/\b(?:number|exercise|workout|switch to|go to)\s+(\d+|[a-z]+)/);
   const no=m&&(+m[1]||NUMW[m[1]]);
   if(no){last=now;switchTo(no)}
+  else if(/\b(move (it )?down|move (it )?later|do (it )?later|later)\b/.test(t)){last=now;moveDown()}
   else if(phase==="work"&&/\b(done|complete|completed|finished|finish|next|ho gaya|hogaya)\b/.test(t)){last=now;doneSet()}
   else if(phase==="rest"&&/\b(skip|ready|start|next)\b/.test(t)){last=now;endRest()}
   else if(/\b(repeat|again)\b/.test(t)){last=now;announce()}
