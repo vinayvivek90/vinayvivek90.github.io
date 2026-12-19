@@ -170,7 +170,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <button class="ghost wide" id="howto">▶ How-to video</button>
   <div id="queue">
     <h2>Today's exercises</h2>
-    <p class="qhint">Machine busy? Say “move down” (or tap ↓ on the current one) to do the next exercise first; the current one comes right after it. To do another one now, tap it or say “number 4”; the current one moves to the end. ↑ ↓ reorder the rest.</p>
+    <p class="qhint">Machine busy? Say “move down” (or tap ↓ on the current one) to do the next exercise first; the current one comes right after it. To do another one now, tap it or say “number 4”; the current one moves to the end. ↑ ↓ reorder the rest. During rest the timer keeps running; only what comes next changes.</p>
     <div id="qlist"></div>
   </div>
 </section>
@@ -470,19 +470,22 @@ let ex=[],i=0,set=1,phase="idle",left=0,tick=null,t0=0;
 const NUMW={one:1,won:1,two:2,to:2,too:2,three:3,tree:3,four:4,for:4,five:5,six:6,seven:7,eight:8,ate:8,nine:9,ten:10,eleven:11,twelve:12};
 // Do plan exercise number `no` now. The current exercise (with its remaining sets) moves to the end of the queue.
 function switchTo(no){if(phase==="idle")return;
-  const cur=ex[i];if(cur.no===no){speak("You are already on "+cur.n+".");return}
+  const cur=ex[i];if(cur.no===no){speak(phase==="rest"?cur.n+" is already next.":"You are already on "+cur.n+".");return}
   const j=ex.findIndex((e,k)=>k>i&&e.no===no);
   if(j<0){speak(ex.some((e,k)=>k<i&&e.no===no)?"Number "+no+" is already done.":"There is no exercise number "+no+".");return}
   cur.set=set;const t=ex.splice(j,1)[0];ex.splice(i,1,t);ex.push(cur);set=t.set;
-  clearInterval(tick);announce("Okay. "+cur.n+" moved to the end.")}
+  reordered("Okay. "+cur.n+" moved to the end.")}
+// After a reorder: during rest only the next-up exercise changes and the timer keeps running; during a set the new one starts now.
+function reordered(msg){if(phase==="rest"){restPre="";show();notifyStep(false);speak(msg+" Next up: "+ex[i].n+".");return}
+  clearInterval(tick);announce(msg)}
 // "Move down": do the next exercise now; the current one (with its remaining sets) comes right after it.
 function moveDown(){if(phase==="idle")return;const cur=ex[i],nx=ex[i+1];
   if(!nx){speak("This is the last exercise. Nothing to move it below.");return}
-  cur.set=set;ex[i]=nx;ex[i+1]=cur;set=nx.set;clearInterval(tick);announce("Okay. "+cur.n+" moved down.")}
+  cur.set=set;ex[i]=nx;ex[i+1]=cur;set=nx.set;reordered("Okay. "+cur.n+" moved down.")}
 // Reorder exercises still to come (positions after the current one). No announcement; the list just updates.
 function moveQ(k,d){const j=k+d;if(k<=i||j<=i||j>=ex.length)return;[ex[k],ex[j]]=[ex[j],ex[k]];show()}
 function drawQueue(){const L=$("qlist");L.innerHTML="";
-  ex.forEach((e,k)=>{const left=e.s-(k===i?set:e.set)+1,parts=[el("span","no","#"+e.no),el("span","nm",e.n),el("span","tag",k<i?"":k===i?"now":e.set>1?left+" set"+(left===1?"":"s")+" left":e.s+" × "+e.r)];
+  ex.forEach((e,k)=>{const left=e.s-(k===i?set:e.set)+1,parts=[el("span","no","#"+e.no),el("span","nm",e.n),el("span","tag",k<i?"":k===i?(phase==="rest"?"next":"now"):e.set>1?left+" set"+(left===1?"":"s")+" left":e.s+" × "+e.r)];
     if(k<i){const r=el("div","q fin");r.append(...parts,el("span","ok","✓"));L.appendChild(r);return}
     const r=el("div","q row"+(k===i?" cur":"")),b=el("button","qb");b.append(...parts);r.appendChild(b);
     const arrow=(t,lbl,ok,fn)=>{const a=el("button","qa",t);a.setAttribute("aria-label",lbl);a.disabled=!ok;a.onclick=fn;r.appendChild(a)};
@@ -582,7 +585,7 @@ function heard(t){const now=Date.now();if(now-last<1500)return;
   else if(/end workout/.test(t)){last=now;stop("Workout ended.")}}
 function show(){const e=ex[i];$("ename").textContent=e.n;$("einfo").textContent="Set "+set+" of "+e.s+" · "+e.r+" rep"+(e.r===1?"":"s");
   $("state").textContent=phase==="rest"?left+"s":phase==="work"?"Go":"";
-  const n=ex[i+1];$("next").textContent=set<e.s?"Next: set "+(set+1):n?"Next exercise: "+n.n:"Last set";
+  const n=ex[i+1];$("next").textContent=phase==="rest"?"Up next: "+e.n+" · set "+set+" of "+e.s:set<e.s?"Next: set "+(set+1):n?"Next exercise: "+n.n:"Last set";
   $("howto").textContent=e.video?"▶ How to do "+e.n:"? Find a video for "+e.n;drawQueue()}
 function announce(pre){phase="work";clearInterval(tick);show();const e=ex[i];notifyStep(true);
   speak((pre?pre+" ":"")+e.n+". Set "+set+" of "+e.s+". "+e.r+" rep"+(e.r===1?"":"s")+(cfg.voice?". Say done when you finish.":"."))}
